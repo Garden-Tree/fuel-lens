@@ -6,10 +6,10 @@
  */
 export const NATIONAL_GAS_PRICE = {
   regular: 170.0,
-  highOctane: 180.9,
-  diesel: 159.6,
-  surveyDate: "2026-11-16",
-  publishedDate: "2026-11-18",
+  highOctane: 180.8,
+  diesel: 159.5,
+  surveyDate: "2026-11-30",
+  publishedDate: "2026-12-02",
   sourceName: "資源エネルギー庁「石油製品価格調査」",
   sourceUrl: "https://www.enecho.meti.go.jp/statistics/petroleum_and_lpgas/pl007/results.html",
 } as const;
