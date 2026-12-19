@@ -15,6 +15,7 @@ import {
   routeCarRows,
   routeDetailOg,
   routePageDescription,
+  routeHeading,
   routePageTitle,
   routeReverseNote,
   routeSplits,
@@ -61,7 +62,7 @@ describe("区間ページの一覧", () => {
     const t = standardTotal(tokyoOsaka);
     expect(routePageDescription(tokyoOsaka)).toContain(`片道約${yenRough(t.totalOneWay!)}円・往復約${yenRough(t.totalRoundTrip!)}円`);
     expect(routePageDescription(tokyoOsaka)).toContain("どちら向きも同じ金額");
-    expect(buildRouteDetailJsonLd(tokyoOsaka)).toContain("大阪から東京の車のガソリン代と高速代の目安");
+    expect(buildRouteDetailJsonLd(tokyoOsaka)).toContain("大阪から東京の高速代とガソリン代の目安");
   });
 });
 
@@ -249,6 +250,20 @@ describe("routePageTitle の上限", () => {
         const full = `${r.name}の高速代約${yenRough(r.toll.standard)}円・ガソリン代約${yenRough(standardTotal(r).gasOneWay)}円`;
         expect(body).toBe([...full].length <= ROUTE_TITLE_MAX ? full : full.replaceAll("約", ""));
       }
+    }
+  });
+});
+
+describe("routeHeading", () => {
+  it("タイトルと同じ語順（高速代 → ガソリン代）で、区間名から始まる", () => {
+    const tokyoOsaka = findRoute("tokyo-osaka")!;
+    expect(routeHeading(tokyoOsaka)).toBe("東京〜大阪の高速代とガソリン代");
+    expect(routeHeading(tokyoOsaka, true)).toBe("大阪から東京の高速代とガソリン代");
+    for (const r of ROUTES) {
+      const heading = routeHeading(r);
+      expect(routePageTitle(r).startsWith(r.name + (r.toll == null ? "の車のガソリン代" : "の高速代"))).toBe(true);
+      expect(heading).toBe(r.toll == null ? `${r.name}の車のガソリン代` : `${r.name}の高速代とガソリン代`);
+      expect(routeDetailOg(r).content.title).toBe(heading);
     }
   });
 });

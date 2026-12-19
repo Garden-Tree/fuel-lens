@@ -67,6 +67,15 @@ export function routePageTitle(route: RouteEntry): string {
 }
 
 /**
+ * 見出し（H1・OG 画像・構造化データの名前）。Google が検索結果のタイトルを見出しで置き換えないよう、
+ * タイトル（routePageTitle）と同じ語順（高速代 → ガソリン代）にそろえる。高速代が未確認ならガソリン代だけ
+ */
+export function routeHeading(route: RouteEntry, reverse = false): string {
+  const name = reverse ? routeFromTo(route, true) : route.name;
+  return route.toll == null ? `${name}の車のガソリン代` : `${name}の高速代とガソリン代`;
+}
+
+/**
  * 説明文。逆方向（「大阪から東京 車 ガソリン代」）で検索した人にも自分の区間だと分かるよう、先頭に両方向を「AからB」の形で並べ、
  * モバイルで切れる前（先頭 70 字以内）に片道・往復の金額を出す
  */
@@ -298,9 +307,9 @@ export function neighborRoutes(route: RouteEntry, max = 3): RouteEntry[] {
 /** OG / Twitter 画像（普通車・片道のガソリン代 + 高速代） */
 export function routeDetailOg(route: RouteEntry): { alt: string; content: ToolOgImageContent } {
   return {
-    alt: `${route.name}の車のガソリン代と高速代 - 普通車・片道の目安（FuelLens）`,
+    alt: `${routeHeading(route)} - 普通車・片道の目安（FuelLens）`,
     content: {
-      title: `${route.name}の車のガソリン代と高速代`,
+      title: routeHeading(route),
       subtitle: route.toll ? "普通車・片道のガソリン代＋高速代（ETC）" : "普通車・片道のガソリン代",
       resultColor: "money",
       formula: totalFormula(standardTotal(route)),
@@ -316,8 +325,8 @@ export function buildRouteDetailJsonLd(route: RouteEntry): string {
     "@graph": [
       {
         "@type": "WebPage",
-        name: `${route.name}の車のガソリン代と高速代の目安`,
-        alternateName: `${routeFromTo(route, true)}の車のガソリン代と高速代の目安`,
+        name: `${routeHeading(route)}の目安`,
+        alternateName: `${routeHeading(route, true)}の目安`,
         url,
         inLanguage: "ja",
         description: routePageDescription(route),
