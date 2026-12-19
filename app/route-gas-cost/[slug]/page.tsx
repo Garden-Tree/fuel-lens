@@ -33,6 +33,7 @@ import {
   routePageDescription,
   routeReverseNote,
   ROUTE_WARIKAN_LINK_TEXT,
+  routeHeading,
   routePageTitle,
   routeSplits,
   routeStaticParams,
@@ -65,6 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: path },
     openGraph: { title, description, url: path, type: "website", locale: "ja_JP", siteName: "FuelLens" },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
@@ -98,7 +100,7 @@ export default async function RouteDetailPage({ params }: Props) {
           {route.name}
         </p>
         <h1 className="mt-2 text-2xl font-bold">
-          {route.name}の車のガソリン代と高速代
+          {routeHeading(route)}
           <span className="mt-1 block text-base font-medium text-sub">（{reverseRouteName(route)}も同じ金額）</span>
         </h1>
         <p className="mt-3 text-[15px] leading-7 text-sub">
