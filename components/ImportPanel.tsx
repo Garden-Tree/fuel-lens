@@ -158,7 +158,7 @@ export default function ImportPanel({
     onDone,
   });
   // 取り込み成功（記録を 1 件以上追加）の後に出す「次の給油」の案内。失敗時・0 件のときは null
-  const [nextStep, setNextStep] = useState<Omit<ImportNextStepCardProps, "onDismiss"> | null>(null);
+  const [nextStep, setNextStep] = useState<Omit<ImportNextStepCardProps, "onDismiss" | "readOnly"> | null>(null);
   const [vehicleName, setVehicleName] = useState("");
   const [vehicleType, setVehicleType] = useState<VehicleType>("car");
   // 汎用 CSV の列の割り当て（ファイルを選んだときに列名から推測し、画面で変更できる）
@@ -527,7 +527,7 @@ export default function ImportPanel({
         )}
       </GroupedList>
       <p className={noticeClass}>取り込みは追記のみで既存の記録は削除しません。同じ記録はスキップします。</p>
-      {nextStep && <ImportNextStepCard {...nextStep} onDismiss={() => setNextStep(null)} />}
+      {nextStep && <ImportNextStepCard {...nextStep} readOnly={readOnly} onDismiss={() => setNextStep(null)} />}
       {readOnly && (
         <p role="status" className="px-4 text-[11px] text-warn">
           閲覧専用（クラウド接続待ち）のため取り込めません
