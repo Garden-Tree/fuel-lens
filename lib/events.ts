@@ -31,6 +31,15 @@ export function notifyVehiclesChanged(): void {
   window.dispatchEvent(new CustomEvent(VEHICLES_CHANGED_EVENT));
 }
 
+/** 給油のお知らせのオン / オフが変わったことを usePushReminder の他のインスタンスへ知らせる window イベント（detail は boolean） */
+export const PUSH_ENABLED_CHANGED_EVENT = "fuel_lens_push_enabled_changed";
+
+/** 給油のお知らせのオン / オフを全インスタンスへ知らせる（設定画面の取り込み完了カードとスイッチをそろえる）。SSR 中は何もしない。 */
+export function notifyPushEnabledChanged(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<boolean>(PUSH_ENABLED_CHANGED_EVENT, { detail: enabled }));
+}
+
 /**
  * window のイベントを購読するフック。handler は毎回の描画の最新のものを呼ぶ（handler が変わっても購読し直さない）。
  */

@@ -34,7 +34,8 @@ FuelLens の構成、データの流れ、主要なモジュールの役割を�
 | `components/Modal.tsx` | 共通モーダル。`useFocusTrap` + `useBackdropClose` + Escape + 任意の本文スクロールロックを束ね、`role="dialog"` / `aria-modal` / `aria-labelledby` を付ける。保存中は `disableClose` で Escape・背景クリック・× を無視。`Modal.Header`（見出しと ×）/ `Modal.Body` / `Modal.Footer`、Escape だけ別処理にする `onEscape` |
 | `components/vehicles/*` / `lib/useVehicleDraft.ts` | 車両の管理モーダルの部品。`VehicleRow`（表示 / 編集行、削除確認文 `deleteConfirmMessage`）、`AddVehicleForm`、`VehicleSettingsFields`（距離の入力方式・既定の燃料種別・車両タイプの切り替え、`modeSwitchNote`）。追加フォーム・編集行の下書きと検証は `useVehicleDraft` |
 | `components/BackupPanel.tsx` | 設定画面の本体。データ概要、JSON / CSV の書き出し、復元（ファイル選択 → 件数プレビュー → 確認 → 追加） |
-| `components/PushReminderPanel.tsx` | 設定画面の「給油のお知らせ」のスイッチ（ログイン中かつ `NEXT_PUBLIC_VAPID_PUBLIC_KEY` があるときだけ。[給油のお知らせ](#給油のお知らせweb-push)） |
+| `components/PushReminderPanel.tsx` | 設定画面の「給油のお知らせ」のスイッチ（ログイン中かつ `NEXT_PUBLIC_VAPID_PUBLIC_KEY` があるときだけ。状態と切り替えは `lib/push/usePushReminder.ts`。[給油のお知らせ](#給油のお知らせweb-push)） |
+| `components/ImportNextStepCard.tsx` | 取り込み完了後のカード。次の給油からの撮り方に加え、使える端末では「給油のお知らせをオンにする」（`pushOfferOf`）と「ホーム画面に追加」（`useAddToHomeScreen`）を案内する |
 | `components/AccountPanel.tsx` / `components/landing/AccountDeletedNotice.tsx` | 設定画面の「アカウント」（ログイン中はアカウント削除、未ログインはこの端末のデータの削除）/ 削除後にランディング（`/?deleted=1`）で一度だけ出す通知（[アカウント削除](#アカウント削除)） |
 | `components/ImportPanel.tsx` / `components/GenericCsvMappingForm.tsx` | 設定画面の「インポート」。Fuelio / FuelLens の CSV を読み込み、それ以外の CSV は列の割り当て（`GenericCsvMappingForm`）を選ばせて、復元と同じ流れで追加する（[8 章](#インポートcsv)） |
 | `components/RestoreCounts.tsx` / `components/settingsUi.ts` | 復元・取り込みの件数プレビュー（と補足の箇条書き） / 設定画面のパネルで共有するクラス名と処理中フラグの型（`SettingsBusy`） |
@@ -834,7 +835,9 @@ CSV を `lib/importers/` の純粋関数でバックアップ形式（`FuelLensB
 VAPID の鍵（`NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT`）が無ければ機能全体が無効で、設定画面にも出しません（`lib/push/config.ts`）。
 運用（鍵の作り方・Cron・動作確認）は [operations.md 4-10](./operations.md#4-10-給油のお知らせweb-push)。
 
-**オンにする（`components/PushReminderPanel.tsx` → `lib/push/browser.ts`）**
+**オンにする（`components/PushReminderPanel.tsx` → `lib/push/usePushReminder.ts` → `lib/push/browser.ts`）**
+
+CSV の取り込み完了カード（`components/ImportNextStepCard.tsx`）からも同じフックでオンにできます（使えてまだオフのときだけボタン、iPhone の Safari のタブではホーム画面に追加の案内だけ。判定は `pushOfferOf`）。
 
 1. 使える環境かを `detectPushSupport`（`lib/push/support.ts`）で判定し、使えなければスイッチを無効にして理由を出す。
    iPhone / iPad は **ホーム画面に追加した PWA（iOS 16.4 以上）でだけ** 使える（Safari のタブでは追加を案内、PWA でも API が無ければ iOS の更新を案内）。通知がブロック済みなら設定での許可を案内する。

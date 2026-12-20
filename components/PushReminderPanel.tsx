@@ -1,34 +1,16 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
+import { useId } from "react";
 
 import { captionClass } from "@/components/settingsUi";
-import { useToast } from "@/components/Toast";
 import { GroupedList, Section } from "@/components/ui";
-import { getSupabaseClient } from "@/lib/supabaseClient";
-import { clientVapidPublicKey } from "@/lib/push/config";
-import { disablePush, enablePush, PushSetupError, readPushEnabled } from "@/lib/push/browser";
 import { DEFAULT_INTERVAL_DAYS } from "@/lib/push/reminder";
-import { detectPushSupport, IOS_PUSH_NOTE, type PushSupport } from "@/lib/push/support";
+import { IOS_PUSH_NOTE } from "@/lib/push/support";
+import { usePushReminder } from "@/lib/push/usePushReminder";
 
 export interface PushReminderPanelProps {
   /** 閲覧専用（クラウド障害中）。切り替えを無効にする */
   readOnly: boolean;
-}
-
-function readSupport(): PushSupport {
-  const nav = navigator as Navigator & { standalone?: boolean };
-  return detectPushSupport({
-    userAgent: nav.userAgent,
-    platform: nav.platform ?? "",
-    maxTouchPoints: nav.maxTouchPoints ?? 0,
-    hasServiceWorker: "serviceWorker" in nav,
-    hasPushManager: "PushManager" in window,
-    hasNotification: "Notification" in window,
-    standalone: window.matchMedia?.("(display-mode: standalone)").matches || nav.standalone === true,
-    permission: "Notification" in window ? Notification.permission : null,
-  });
 }
 
 /**
@@ -37,66 +19,11 @@ function readSupport(): PushSupport {
  * 前回の給油からいつもの間隔を過ぎた日に 1 回だけ通知する（lib/push/reminder.ts）。
  */
 export default function PushReminderPanel({ readOnly }: PushReminderPanelProps) {
-  const { isSignedIn, userId, getToken } = useAuth();
-  const { toast } = useToast();
   const labelId = useId();
   const hintId = useId();
-  const vapidKey = clientVapidPublicKey();
+  const { available, support, enabled, loading, working, setPushEnabled } = usePushReminder();
 
-  // ブラウザの値はマウント後に読む（サーバー描画と一致させる）
-  const [support, setSupport] = useState<PushSupport | null>(null);
-  const [enabled, setEnabled] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [working, setWorking] = useState(false);
-
-  useEffect(() => {
-    if (!vapidKey || !isSignedIn || !userId) return;
-    let cancelled = false;
-    const s = readSupport();
-    setSupport(s);
-    if (!s.ok) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    readPushEnabled(getSupabaseClient(userId, getToken), userId)
-      .then(on => {
-        if (!cancelled) setEnabled(on);
-      })
-      .catch(e => console.error("お知らせの状態を確認できませんでした:", e))
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [vapidKey, isSignedIn, userId, getToken]);
-
-  if (!vapidKey || !isSignedIn || !userId) return null;
-
-  const handleToggle = async (next: boolean) => {
-    if (working || !support?.ok) return;
-    setWorking(true);
-    const supabase = getSupabaseClient(userId, getToken);
-    try {
-      if (next) {
-        await enablePush(supabase, userId, vapidKey);
-        setEnabled(true);
-        toast("給油のお知らせをオンにしました", { type: "success" });
-      } else {
-        await disablePush(supabase, userId);
-        setEnabled(false);
-        toast("給油のお知らせをオフにしました", { type: "success" });
-      }
-    } catch (e) {
-      if (!(e instanceof PushSetupError)) console.error(e);
-      toast(e instanceof PushSetupError ? e.message : "お知らせの設定を変更できませんでした。", { type: "error" });
-      // 許可を拒否した直後などは、使えない理由（ブロック中）を出し直す
-      setSupport(readSupport());
-    } finally {
-      setWorking(false);
-    }
-  };
+  if (!available) return null;
 
   const disabled = readOnly || loading || working || !support?.ok;
   const checked = enabled && !!support?.ok;
@@ -120,7 +47,7 @@ export default function PushReminderPanel({ readOnly }: PushReminderPanelProps) 
             aria-labelledby={labelId}
             aria-describedby={hintId}
             disabled={disabled}
-            onClick={() => void handleToggle(!checked)}
+            onClick={() => void setPushEnabled(!checked)}
             className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors after:absolute after:-inset-2 after:content-[''] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60 ${
               checked ? "bg-accent" : "bg-surface-2 ring-1 ring-inset ring-border"
             }`}

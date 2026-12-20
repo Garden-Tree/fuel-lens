@@ -55,3 +55,32 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuf
   for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
   return out;
 }
+
+/**
+ * 取り込み完了カード（components/ImportNextStepCard.tsx）で給油のお知らせをどう案内するか。純粋関数。
+ * - button: オンにするボタンを出す
+ * - ios-note: iPhone・iPad の Safari のタブ。ホーム画面に追加が要る旨だけ出す
+ * - enabled: このカードからオンにした（「お知らせはオンです」）
+ * - null: 出さない（使えない・確認中・閲覧専用・前からオン）
+ */
+export type PushOffer = "button" | "ios-note" | "enabled" | null;
+
+export function pushOfferOf(input: {
+  /** ログイン中で VAPID の公開鍵がある */
+  available: boolean;
+  /** 環境の判定（マウント前は null） */
+  support: PushSupport | null;
+  /** 状態の確認中 */
+  loading: boolean;
+  enabled: boolean;
+  /** このカードからオンにした */
+  enabledHere: boolean;
+  readOnly: boolean;
+}): PushOffer {
+  const { available, support, loading, enabled, enabledHere, readOnly } = input;
+  if (!available || !support) return null;
+  if (!support.ok) return support.reason === IOS_NOT_STANDALONE_REASON ? "ios-note" : null;
+  if (enabled) return enabledHere ? "enabled" : null;
+  if (loading || readOnly) return null;
+  return "button";
+}

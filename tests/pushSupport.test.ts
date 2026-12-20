@@ -5,6 +5,7 @@ import {
   IOS_TOO_OLD_REASON,
   UNSUPPORTED_REASON,
   detectPushSupport,
+  pushOfferOf,
   urlBase64ToUint8Array,
   type PushEnv,
 } from "@/lib/push/support";
@@ -57,5 +58,45 @@ describe("detectPushSupport", () => {
 describe("urlBase64ToUint8Array", () => {
   it("base64url（パディングなし）をバイト列にする", () => {
     expect(Array.from(urlBase64ToUint8Array("AQID_-8"))).toEqual([1, 2, 3, 255, 239]);
+  });
+});
+
+describe("pushOfferOf", () => {
+  const ready = {
+    available: true,
+    support: { ok: true } as const,
+    loading: false,
+    enabled: false,
+    enabledHere: false,
+    readOnly: false,
+  };
+
+  it("使えてまだオフならボタンを出す", () => {
+    expect(pushOfferOf(ready)).toBe("button");
+  });
+
+  it("未ログイン・鍵なし・判定前は出さない", () => {
+    expect(pushOfferOf({ ...ready, available: false })).toBeNull();
+    expect(pushOfferOf({ ...ready, support: null })).toBeNull();
+  });
+
+  it("確認中と閲覧専用はボタンを出さない", () => {
+    expect(pushOfferOf({ ...ready, loading: true })).toBeNull();
+    expect(pushOfferOf({ ...ready, readOnly: true })).toBeNull();
+  });
+
+  it("前からオンなら出さず、このカードでオンにしたらオンの表示にする", () => {
+    expect(pushOfferOf({ ...ready, enabled: true })).toBeNull();
+    expect(pushOfferOf({ ...ready, enabled: true, enabledHere: true })).toBe("enabled");
+  });
+
+  it("iPhone の Safari のタブではホーム画面に追加の案内だけ出す", () => {
+    expect(pushOfferOf({ ...ready, support: { ok: false, reason: IOS_NOT_STANDALONE_REASON } })).toBe("ios-note");
+  });
+
+  it("ブロック中・非対応・iOS が古いときは出さない", () => {
+    for (const reason of [DENIED_REASON, UNSUPPORTED_REASON, IOS_TOO_OLD_REASON]) {
+      expect(pushOfferOf({ ...ready, support: { ok: false, reason } })).toBeNull();
+    }
   });
 });
