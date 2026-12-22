@@ -104,7 +104,7 @@ export function useRecordEditing({
       const added = await addRecord(record);
       // 計測（GA4）: 保存に成功したときだけ。is_first は保存前の一覧（選択中の車両）が 0 件だったか
       trackEvent("record_saved", {
-        source: record.source ?? "manual",
+        record_source: record.source ?? "manual",
         is_first: records.length === 0,
         distance_mode: distanceModeOf(selectedVehicle),
       });
