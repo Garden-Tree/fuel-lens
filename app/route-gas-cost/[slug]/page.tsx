@@ -42,7 +42,7 @@ import {
 import RouteCta from "../_components/RouteCta";
 import CostBar, { Dot } from "../_components/CostBar";
 import ToolPagePromoCard from "@/components/ToolPagePromoCard";
-import { routePagePromo } from "@/lib/promo/toolPage";
+import { promoWithDestination, routePagePromo } from "@/lib/promo/toolPage";
 
 // 区間ごとのガソリン代・高速代のページ（「大阪から東京 車 ガソリン代」などの検索からの入口）。ROUTES から静的に生成する。
 
@@ -82,8 +82,8 @@ export default async function RouteDetailPage({ params }: Props) {
   const carRows = routeCarRows(route);
   const splits = routeSplits(route);
   const neighbors = neighborRoutes(route);
-  // 高速代の下に 1 回だけ出す提携先。都市間は法人 ETC カード、行楽地は宿の予約サイト（区間の種別で選ぶ）
-  const promo = routePagePromo(route.kind);
+  // 高速代の下に 1 回だけ出す提携先（宿の予約サイト）
+  const promo = promoWithDestination(routePagePromo(route.kind), route.name);
   const tollRows = routeTollComparison(route);
   const maxToll = Math.max(...tollRows.map((r) => r.toll.standard));
   const cheapestToll = Math.min(...tollRows.map((r) => r.toll.standard));

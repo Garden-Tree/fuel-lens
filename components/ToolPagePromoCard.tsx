@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { ExternalLink } from "lucide-react";
 import { trackEvent, type CtaPage } from "@/lib/analytics/events";
 import { fuelDiscountSavings, savingsText, type ToolPagePromo } from "@/lib/promo/toolPage";
 
@@ -56,25 +57,24 @@ export default function ToolPagePromoCard({
   const savings = savingsText(fuelDiscountSavings(liters, promo));
   return (
     <aside ref={cardRef} aria-label="PR" className="mt-3 rounded-2xl border border-line bg-ground px-4 py-3">
-      <p className="text-sm leading-6 text-ink">
+      <p className="text-[15px] leading-6 text-ink">
         <span className="mr-2 inline-flex rounded-md border border-line bg-surface-2 px-1.5 py-0.5 align-middle text-xs font-bold text-sub">
           PR
         </span>
         {promo.body}
         {savings && <span className="font-bold text-money">{savings}</span>}
       </p>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <a
-          href={href}
-          target="_blank"
-          rel="sponsored noopener"
-          onClick={() => trackEvent("promo_click", { promo_id: promo.id, page })}
-          className="inline-flex min-h-11 items-center text-sm font-bold text-accent underline underline-offset-2 hover:no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          {promo.cta}
-        </a>
-        <p className="text-xs text-sub">{promo.disclosure}</p>
-      </div>
+      <a
+        href={href}
+        target="_blank"
+        rel="sponsored noopener"
+        onClick={() => trackEvent("promo_click", { promo_id: promo.id, page })}
+        className="mt-3 flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-bold text-ground transition-colors hover:bg-accent/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-ground"
+      >
+        {promo.cta}
+        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+      </a>
+      <p className="mt-2 text-xs text-sub">{promo.disclosure}</p>
     </aside>
   );
 }

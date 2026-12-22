@@ -30,11 +30,14 @@ const INSWEB_CAR_HREF = "https://px.a8.net/svt/ejp?a8mat=4BEL1G+2ZRITE+2PS+15OZH
 const INSWEB_DISCLOSURE = "FuelLens は紹介した保険会社の見積りから報酬を受け取ることがあります。";
 
 /**
- * 法人・個人事業主向けの 2 件（ETC協同組合・高速情報協同組合、A8 で 2026-11-08 提携）の開示文。
+ * 法人・個人事業主向けのガソリンカード（ETC協同組合、A8 で 2026-11-08 提携）の開示文。
  * 広告主の NG 語（「申し込み」「発行」など。tests/toolPagePromo.test.ts で確認）を含めないため、ほかの提携先とは文言を変える。
- * 行楽地の区間ページの じゃらんnet も同じ文言を使う
+ * 区間ページの じゃらんnet も同じ文言を使う
  */
 const BUSINESS_CARD_DISCLOSURE = "紹介報酬を受け取ることがあります。";
+
+/** 区間ページの提携先の body で、行き先の地名に置き換える印（promoWithDestination） */
+const PROMO_DESTINATION = "{行き先}";
 
 /**
  * 同じページに複数あるときは、リンクが入っている先頭の 1 件を出す（findToolPagePromo）。
@@ -91,26 +94,16 @@ export const TOOL_PAGE_PROMOS: readonly ToolPagePromo[] = [
     disclosure: BUSINESS_CARD_DISCLOSURE,
   },
   {
-    id: "kosoku-kumiai-etc-card",
-    // 都市間の区間ページ（/route-gas-cost/[slug]）の高速代の下に出す。一覧（/route-gas-cost）には置かない
+    id: "jalan-route",
+    // 区間ページの金額の下に出す。調べる人は旅行や帰省が中心なので、宿の予約サイト。
+    // 都市間には 2026-12 まで法人 ETC カードを出していたが、読者に合わず、走行料金の 8% の事務手数料もかかるのでやめた
     pages: ["/route-gas-cost"],
-    routeKinds: ["intercity"],
-    // 法人 ETC カード（高速情報協同組合、A8）。広告主の NG 語: ブラック・審査なし・誰でも通る・カード会社名
-    href: "https://px.a8.net/svt/ejp?a8mat=4BGGBM+5IUUDE+1WW0+5YJRM",
-    body: "法人・個人事業主向けの ETC 専用カードです（組合加入の出資金 1 万円、脱退時返金）。",
-    cta: "詳しく見る",
-    disclosure: BUSINESS_CARD_DISCLOSURE,
-  },
-  {
-    id: "jalan-route-resort",
-    // 行楽地への区間ページ（箱根・軽井沢など）の高速代の下に出す。調べる人は旅行者なので、法人カードではなく宿の予約サイト
-    pages: ["/route-gas-cost"],
-    routeKinds: ["resort"],
+    routeKinds: ["intercity", "resort"],
     // じゃらんnet 宿泊予約（株式会社リクルート、A8 プログラム s00000005230001、2026-11-12 提携）のテキスト広告（素材 ID 029）を
     // FuelLens（サイト ID 003）で作ったリンク。広告掲載 URL に https://fuel-lens.gadelog.com/route-gas-cost を提出済み。
     // 広告主の禁止事項: じゃらんnet・リクルートが運営すると誤解させる表現、実際より著しく優良・有利と誤認させる表示（景品表示法）
     href: "https://px.a8.net/svt/ejp?a8mat=4BGJFS+2MNZIA+14CS+64JTE",
-    body: "じゃらんnet で国内の宿・ホテルを予約できます。",
+    body: `${PROMO_DESTINATION}に泊まるなら`,
     cta: "じゃらんnetで宿を探す",
     disclosure: BUSINESS_CARD_DISCLOSURE,
   },
@@ -135,6 +128,13 @@ export function annualGasCostPromo(monthlyKm: number | null, promos: readonly To
  */
 export function routePagePromo(kind: RouteKind, promos: readonly ToolPagePromo[] = TOOL_PAGE_PROMOS): ToolPagePromo | null {
   return promos.find((p) => p.href && p.pages.includes("/route-gas-cost") && p.routeKinds?.includes(kind)) ?? null;
+}
+
+/** body の {行き先} を区間の終点の地名にする（東京〜大阪 → 大阪に泊まるなら） */
+export function promoWithDestination(promo: ToolPagePromo | null, routeName: string): ToolPagePromo | null {
+  if (!promo) return null;
+  const destination = routeName.split("〜").at(-1) ?? routeName;
+  return { ...promo, body: promo.body.replace(PROMO_DESTINATION, destination) };
 }
 
 /** そのページに出す提携先（リンクが入っている最初の 1 件）。無ければ null */
