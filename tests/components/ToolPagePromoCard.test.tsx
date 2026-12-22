@@ -21,12 +21,11 @@ describe("ToolPagePromoCard", () => {
     expect(render(<ToolPagePromoCard promo={null} page="/gas-cost" liters={20} />).container).toBeEmptyDOMElement();
   });
 
-  it("リンクがあれば PR ラベル・開示文・sponsored のリンクと値引き額を出し、表示とクリックを送る", () => {
+  it("リンクがあれば PR ラベル・sponsored のリンクと値引き額を出し、表示とクリックを送る", () => {
     const gtag = vi.fn();
     window.gtag = gtag;
     render(<ToolPagePromoCard promo={withLink} page="/gas-cost" liters={23.08} />);
     expect(screen.getByText("PR")).toBeInTheDocument();
-    expect(screen.getByText(/報酬を受け取ることがあります/)).toBeInTheDocument();
     expect(screen.getByText("この計算の給油量なら約46円お得です。")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: idemitsu.cta });
     expect(link).toHaveAttribute("href", withLink.href);
@@ -127,13 +126,12 @@ describe("ToolPagePromoCard（値引きの無い提携先）", () => {
     delete window.gtag;
   });
 
-  it("給油量が出ていても値引き文は出さず、PR・開示文・sponsored のリンクと page 付きのイベントを出す", () => {
+  it("給油量が出ていても値引き文は出さず、PR・sponsored のリンクと page 付きのイベントを出す", () => {
     const gtag = vi.fn();
     window.gtag = gtag;
     render(<ToolPagePromoCard promo={enkiro} page="/annual-gas-cost" liters={50} />);
     expect(screen.getByText("PR")).toBeInTheDocument();
     expect(screen.queryByText(/お得です/)).not.toBeInTheDocument();
-    expect(screen.getByText(/報酬を受け取ることがあります/)).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "エンキロの詳細を見る" });
     expect(link).toHaveAttribute("href", enkiro.href);
     expect(link.getAttribute("rel")).toBe("sponsored noopener");

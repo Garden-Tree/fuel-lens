@@ -58,7 +58,6 @@ describe("findToolPagePromo", () => {
     expect(jalan.pages).toEqual(["/route-gas-cost"]);
     expect(jalan.href).toBe("https://px.a8.net/svt/ejp?a8mat=4BGJFS+2MNZIA+14CS+64JTE");
     expect(jalan.discountYenPerL).toBeUndefined();
-    expect(jalan.disclosure).toMatch(/報酬を受け取ることがあります/);
     // 区間ページの広告は id で区別できる（GA4 の promo_id）
     expect(new Set(TOOL_PAGE_PROMOS.map((p) => p.id)).size).toBe(TOOL_PAGE_PROMOS.length);
   });
@@ -109,10 +108,10 @@ describe("提携先の NG 語", () => {
   };
 
   for (const [id, words] of Object.entries(NG_WORDS)) {
-    it(`${id} の本文・リンクの文言・開示文に NG 語を含めない`, () => {
+    it(`${id} の本文・リンクの文言に NG 語を含めない`, () => {
       const promo = TOOL_PAGE_PROMOS.find((p) => p.id === id)!;
       expect(promo).toBeDefined();
-      const copy = [promo.body, promo.cta, promo.disclosure].join(" ").toLowerCase();
+      const copy = [promo.body, promo.cta].join(" ").toLowerCase();
       for (const word of words) expect(copy, word).not.toContain(word.toLowerCase());
     });
   }
@@ -184,13 +183,12 @@ describe("annualGasCostPromo", () => {
     expect(annualGasCostPromo(900, promos)?.id).toBe("insweb-car-annual");
   });
 
-  it("2 件とも /annual-gas-cost 向けで、A8 のリンクと開示文を持つ", () => {
+  it("2 件とも /annual-gas-cost 向けで、A8 のリンクを持つ", () => {
     expect(enkiro.href).toBe("https://px.a8.net/svt/ejp?a8mat=4BGCF5+25ZUKI+5O9C+5YJRM");
     const insweb = annualGasCostPromo(900)!;
     expect(insweb.href).toBe("https://px.a8.net/svt/ejp?a8mat=4BEL1G+2ZRITE+2PS+15OZHU");
     for (const p of [enkiro, insweb]) {
       expect(p.pages).toEqual(["/annual-gas-cost"]);
-      expect(p.disclosure).toMatch(/報酬を受け取ることがあります/);
     }
   });
 });

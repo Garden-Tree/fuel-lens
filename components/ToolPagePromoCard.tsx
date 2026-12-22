@@ -6,7 +6,7 @@ import { trackEvent, type CtaPage } from "@/lib/analytics/events";
 import { fuelDiscountSavings, savingsText, type ToolPagePromo } from "@/lib/promo/toolPage";
 
 /**
- * 公開ツールページの計算結果の下に出す提携先の紹介（PR）。広告であることを「PR」と開示文で明示する。
+ * 公開ツールページの計算結果の下に出す提携先の紹介（PR）。広告であることは「PR」の表示で示す。
  * リンク（href）が無ければ何も出さない。表示とクリックを GA4 に送る（promo_impression / promo_click）。
  * promo_impression は、カードが半分以上見えたときに、マウント中は提携先ごとに 1 回だけ送る
  * （結果の出し直しや提携先の切り替えで何度も送らない。画面の下の方で見られていないカードは数えない）。
@@ -74,7 +74,6 @@ export default function ToolPagePromoCard({
         {promo.cta}
         <ExternalLink className="h-4 w-4" aria-hidden="true" />
       </a>
-      <p className="mt-2 text-xs text-sub">{promo.disclosure}</p>
     </aside>
   );
 }

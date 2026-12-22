@@ -19,22 +19,12 @@ export type ToolPagePromo = {
   monthlyCapL?: number;
   /** リンクの文言 */
   cta: string;
-  /** 報酬を受け取ることがある旨（広告であることの明示） */
-  disclosure: string;
   /** 区間ページ（/route-gas-cost/[slug]）で、この区間の種別にだけ出す（routePagePromo）。区間ページ向けの提携先だけが持つ */
   routeKinds?: readonly RouteKind[];
 };
 
 /** インズウェブ自動車保険（A8、FuelLens のサイト ID 003）。scanWait.ts の insweb-car と同じリンク */
 const INSWEB_CAR_HREF = "https://px.a8.net/svt/ejp?a8mat=4BEL1G+2ZRITE+2PS+15OZHU";
-const INSWEB_DISCLOSURE = "FuelLens は紹介した保険会社の見積りから報酬を受け取ることがあります。";
-
-/**
- * 法人・個人事業主向けのガソリンカード（ETC協同組合、A8 で 2026-11-08 提携）の開示文。
- * 広告主の NG 語（「申し込み」「発行」など。tests/toolPagePromo.test.ts で確認）を含めないため、ほかの提携先とは文言を変える。
- * 区間ページの じゃらんnet も同じ文言を使う
- */
-const BUSINESS_CARD_DISCLOSURE = "紹介報酬を受け取ることがあります。";
 
 /** 区間ページの提携先の body で、行き先の地名に置き換える印（promoWithDestination） */
 const PROMO_DESTINATION = "{行き先}";
@@ -54,7 +44,6 @@ export const TOOL_PAGE_PROMOS: readonly ToolPagePromo[] = [
     discountYenPerL: 2,
     monthlyCapL: 100,
     cta: "出光でんきの詳細を見る",
-    disclosure: "FuelLens は紹介したサービスの申し込みから報酬を受け取ることがあります。",
   },
   {
     id: "insweb-car-gas-cost",
@@ -63,7 +52,6 @@ export const TOOL_PAGE_PROMOS: readonly ToolPagePromo[] = [
     href: INSWEB_CAR_HREF,
     body: "ガソリン代とあわせて車の維持費を見直すなら、自動車保険も。一括見積りで複数社の保険料を比べられます（無料）。",
     cta: "無料で見積もる",
-    disclosure: INSWEB_DISCLOSURE,
   },
   {
     id: "enkiro",
@@ -73,7 +61,6 @@ export const TOOL_PAGE_PROMOS: readonly ToolPagePromo[] = [
     href: "https://px.a8.net/svt/ejp?a8mat=4BGCF5+25ZUKI+5O9C+5YJRM",
     body: "走った距離に応じて月々の支払いが変わるマイカーリース「エンキロ」。あまり乗らない人は、車の持ち方を比べてみませんか。",
     cta: "エンキロの詳細を見る",
-    disclosure: "FuelLens は紹介したサービスの申し込みから報酬を受け取ることがあります。",
   },
   {
     id: "insweb-car-annual",
@@ -81,7 +68,6 @@ export const TOOL_PAGE_PROMOS: readonly ToolPagePromo[] = [
     href: INSWEB_CAR_HREF,
     body: "車の維持費を見直すなら、自動車保険も。一括見積りで複数社の保険料を比べられます（無料）。",
     cta: "無料で見積もる",
-    disclosure: INSWEB_DISCLOSURE,
   },
   {
     id: "etc-kumiai-fuel-card",
@@ -91,7 +77,6 @@ export const TOOL_PAGE_PROMOS: readonly ToolPagePromo[] = [
     href: "https://px.a8.net/svt/ejp?a8mat=4BGGBM+5FA8QQ+3EV2+HV7V6",
     body: "経費の給油をカード 1 枚にまとめるなら、法人・個人事業主向けのガソリンカードも。年会費・手数料は無料で、明細がまとまるので精算が楽になります（組合加入の出資金 1 万円、脱退時返金）。",
     cta: "資料を請求する",
-    disclosure: BUSINESS_CARD_DISCLOSURE,
   },
   {
     id: "jalan-route",
@@ -105,7 +90,6 @@ export const TOOL_PAGE_PROMOS: readonly ToolPagePromo[] = [
     href: "https://px.a8.net/svt/ejp?a8mat=4BGJFS+2MNZIA+14CS+64JTE",
     body: `${PROMO_DESTINATION}に泊まるなら`,
     cta: "じゃらんnetで宿を探す",
-    disclosure: BUSINESS_CARD_DISCLOSURE,
   },
 ];
 
