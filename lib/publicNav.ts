@@ -13,7 +13,7 @@ export const PUBLIC_TOOL_LINKS = [
 /**
  * 燃費を記録し続けたい人向けのガイド（/fuel-log・/fuel-log-excel）。
  * PUBLIC_TOOL_LINKS とは分け、/calc と区間ページ（/route-gas-cost/[slug]）のナビには載せない
- * （検索結果の判定中のページのリンク構成を変えないため）。ガイド 2 枚・/expense・/fuelio・ランディングのフッターに載せる。
+ * （計算だけしたい人のページなので、/calc は本文から 1 か所だけリンクする）。ガイド 2 枚・/expense・/fuelio・ランディングのフッターに載せる。
  */
 export const FUEL_LOG_GUIDE_LINKS = [
   { href: "/fuel-log", label: "燃費記録のつけ方" },

@@ -526,16 +526,16 @@ OG / Twitter 画像は静的な 1 枚（`WARIKAN_OG`。クエリごとの画像�
 ### 燃費の記録ガイド（`/fuel-log`・`/fuel-log-excel`）
 
 「燃費 記録 つけ方」「燃費 管理 エクセル」など、記録を続けたい人の検索からの入口となる静的な説明ページで、計算機はありません（1 回きりの計算は `/calc`）。
-`app/fuel-log/page.tsx` は満タン法で給油ごとに残す項目・手順・部分給油と記録し忘れの扱い・続けるコツと、FuelLens での記録（写真の読み取り・「満タン給油」「前回の給油を記録し忘れた」・統計）を案内します。例の燃費と単価は `calculateFuelMetrics`、部分給油の例は連鎖計算と同じ値になることをテストで確かめます。
-`app/fuel-log-excel/page.tsx` はエクセルの列と数式の例を、FuelLens の全車両 CSV の列名（`RECORDS_CSV_BASE_HEADERS`。任意の列は `RECORD_CSV_EXTRA_HEADERS`）で示し、CSV で保存して設定画面の「インポート」（`lib/importers/fuellensCsv.ts`。列名が違えば `genericCsv.ts` で列を選ぶ）から取り込む手順を案内します。Excel・Google スプレッドシートの操作は公式ヘルプで確認できたことだけを書き、出典の URL を `lib/fuelLogExcelPage.ts` のコメントに残しています。
-文面・FAQ・構造化データ（`WebPage` + `FAQPage`）は `lib/fuelLogPage.ts`（`fuelLogFaqs(trialEnabled)`・`buildFuelLogJsonLd`）と `lib/fuelLogExcelPage.ts`（`sheetColumns`・`fuelLogExcelFaqs`・`buildFuelLogExcelJsonLd`）、OG 画像は `lib/og/fuelLogOg.ts`・`lib/og/fuelLogExcelOg.ts`。
-`/app` への導線は `data-ga-cta` の `guide_top`（冒頭）・`guide_inline`（/fuel-log の「FuelLens で記録する」）・`excel_import`（/fuel-log-excel の取り込み手順の設定画面へのリンク）・`cta_box` で区別します。
+`app/fuel-log/page.tsx` は満タン法で給油ごとに残す 4 つの数字、給油の流れ、記入例を図と表で見せます（手順の図は `components/guide/StepFlow.tsx`）。例の燃費と単価は `calculateFuelMetrics`、6 回分の記入例（部分給油と記録し忘れを含む表と平均燃費）は `sampleLog` が `applyFillChain` に通して求めます。`/calc` の「正しく測るコツ」からも本文で 1 か所リンクします。
+`app/fuel-log-excel/page.tsx` はエクセルの列と数式の例を、FuelLens の全車両 CSV の列名（`RECORDS_CSV_BASE_HEADERS`。任意の列は `RECORD_CSV_EXTRA_HEADERS`）で示し、CSV で保存して設定画面の「インポート」（`lib/importers/fuellensCsv.ts`。列名が違えば `genericCsv.ts` で列を選ぶ）から取り込む手順を案内します。同じ列で計算式を 100 行分入れたテンプレートを `app/fuel-log-excel/template.csv/route.ts` が静的に返します（`buildExcelTemplateCsv`。`noindex`）。Excel・Google スプレッドシートの操作は公式ヘルプで確認できたことだけを書き、出典の URL を `lib/fuelLogExcelPage.ts` のコメントに残しています。
+文面・FAQ・構造化データ（`WebPage` + `FAQPage`）は `lib/fuelLogPage.ts`（`FUEL_LOG_FAQS`・`buildFuelLogJsonLd`）と `lib/fuelLogExcelPage.ts`（`sheetColumns`・`averageExample`・`FUEL_LOG_EXCEL_FAQS`・`buildFuelLogExcelJsonLd`）、OG 画像は `lib/og/fuelLogOg.ts`・`lib/og/fuelLogExcelOg.ts`。
+`/app` への導線は `data-ga-cta` の `guide_top`（/fuel-log の冒頭）・`excel_import`（/fuel-log-excel の取り込み手順の設定画面へのリンク）・`excel_template`（テンプレートのダウンロード。`/app` へは行かない）・`cta_box` で区別します。
 テストは `tests/fuelLogPages.test.ts`（ページのとおりに作った CSV を実際に取り込めることを含む）と `tests/components/FuelLogPages.test.tsx`。
 
 ### 公開ページの関連ナビ
 
 公開ページ（`/calc`・`/gas-cost`・`/warikan`・`/route-gas-cost`・`/annual-gas-cost`・`/fuel-convert`・`/expense`）の「関連ページ」ナビとランディングのフッターは、`lib/publicNav.ts` の `PUBLIC_TOOL_LINKS` を共有します（各ページは `otherToolLinks(現在のパス)` で自分自身を除外）。ツールを増やすときはここと `app/sitemap.ts` に足します。
-記録ガイド（`/fuel-log`・`/fuel-log-excel`）は別の `FUEL_LOG_GUIDE_LINKS`（`otherGuideLinks`）に置き、ガイド 2 枚・`/expense`・`/fuelio` のナビとランディングのフッターにだけ載せます（`/calc` と区間ページのリンク構成は変えない）。JSON-LD は `</script>` で閉じられないよう、各ビルダーが `<` を `<` に置換します。
+記録ガイド（`/fuel-log`・`/fuel-log-excel`）は別の `FUEL_LOG_GUIDE_LINKS`（`otherGuideLinks`）に置き、ガイド 2 枚・`/expense`・`/fuelio` のナビとランディングのフッターにだけ載せます（`/calc` と区間ページのナビには載せない）。JSON-LD は `</script>` で閉じられないよう、各ビルダーが `<` を `<` に置換します。
 
 ## 5. ローカル → クラウド移行
 

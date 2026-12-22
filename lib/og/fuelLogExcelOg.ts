@@ -1,7 +1,7 @@
 import type { ToolOgImageContent } from "./renderToolOgImage";
 
 /** /fuel-log-excel の OG・Twitter 画像の代替テキスト */
-export const FUEL_LOG_EXCEL_OG_ALT = "燃費管理をエクセルで - 列の作り方と計算式・アプリへの移行（FuelLens）";
+export const FUEL_LOG_EXCEL_OG_ALT = "燃費管理をエクセルで - 無料テンプレートと計算式・アプリへの移行（FuelLens）";
 
 /**
  * /fuel-log-excel の OG・Twitter 画像の中身（opengraph-image.tsx と twitter-image.tsx で共有する）。
@@ -9,7 +9,7 @@ export const FUEL_LOG_EXCEL_OG_ALT = "燃費管理をエクセルで - 列の作
  */
 export const FUEL_LOG_EXCEL_OG_CONTENT: ToolOgImageContent = {
   title: "燃費管理をエクセルで",
-  subtitle: "列の作り方と計算式・アプリへの移行",
+  subtitle: "無料テンプレートと計算式・アプリへの移行",
   resultColor: "accent",
   formula: [
     { text: "燃費 = ", kind: "unit" },

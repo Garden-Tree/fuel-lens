@@ -1,36 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { BACKUP_MAX_RECORDS, BACKUP_MAX_TEXT_LENGTH } from "@/lib/backup";
 import { RECORD_CSV_EXTRA_HEADERS, RECORDS_CSV_BASE_HEADERS } from "@/lib/csv";
 import {
   FUEL_LOG_CANONICAL_URL,
   FUEL_LOG_DESCRIPTION,
-  FUEL_LOG_ITEMS,
+  FUEL_LOG_FAQS,
   FUEL_LOG_PATH,
   FUEL_LOG_TITLE,
   buildFuelLogJsonLd,
   fuelLogExample,
-  fuelLogFaqs,
-  partialExampleEfficiency,
+  sampleLog,
 } from "@/lib/fuelLogPage";
 import {
-  EXCEL_MAX_FILE_MB,
-  EXCEL_MAX_RECORDS,
   FUEL_LOG_EXCEL_CANONICAL_URL,
   FUEL_LOG_EXCEL_DESCRIPTION,
+  FUEL_LOG_EXCEL_FAQS,
   FUEL_LOG_EXCEL_PATH,
   FUEL_LOG_EXCEL_TITLE,
+  EXCEL_TEMPLATE_PATH,
+  EXCEL_TEMPLATE_ROWS,
   OPTIONAL_COLUMNS,
+  buildExcelTemplateCsv,
+  averageExample,
   buildFuelLogExcelJsonLd,
-  fuelLogExcelFaqs,
   sheetColumns,
 } from "@/lib/fuelLogExcelPage";
 import { detectFuelLensCsv, fuelLensCsvToBackup, parseFuelLensCsv } from "@/lib/importers/fuellensCsv";
-import { applyFillChain } from "@/lib/fillChain";
-import { aiAvailabilityCopy } from "@/lib/landingPage";
 import { CTA_PAGES } from "@/lib/analytics/events";
 import { FUEL_LOG_GUIDE_LINKS, PUBLIC_TOOL_LINKS, otherGuideLinks } from "@/lib/publicNav";
+import { parseCsvRows } from "@/lib/importers/csvParse";
+import { GET as getTemplate } from "@/app/fuel-log-excel/template.csv/route";
 import sitemap from "@/app/sitemap";
-import type { FuelRecord } from "@/lib/types";
 
 const len = (s: string) => [...s].length;
 
@@ -50,37 +49,15 @@ describe("燃費記録のつけ方（/fuel-log）", () => {
     expect(fuelLogExample()).toEqual({ efficiency: 14, pricePerUnit: 170 });
   });
 
-  it("部分給油の例は連鎖計算（applyFillChain）と同じ値", () => {
-    const base = { vehicle_id: "v", gas_station: null, price_per_unit: null, total_cost: null, fuel_efficiency: null, created_at: "" };
-    const records = [
-      { ...base, id: "a", date: "2026-11-01", total_distance: 300, fuel_amount: 25, is_full: true },
-      { ...base, id: "b", date: "2026-11-05", total_distance: 200, fuel_amount: 15, is_full: false },
-      { ...base, id: "c", date: "2026-11-10", total_distance: 250, fuel_amount: 20, is_full: true },
-    ] as FuelRecord[];
-    const chained = applyFillChain(records, { distance_mode: "trip" });
-    expect(chained.find((r) => r.id === "c")?.fuel_efficiency).toBe(partialExampleEfficiency());
-    expect(partialExampleEfficiency()).toBe(12.86);
-  });
-
-  it("記録する項目は必須 4 つ", () => {
-    expect(FUEL_LOG_ITEMS.filter((i) => i.required).map((i) => i.name)).toEqual([
-      "給油日",
-      "区間距離（km）",
-      "給油量（L）",
-      "支払総額（円）",
-    ]);
-  });
-
-  it("FAQ は 3 問で、無料の答えはお試しの有無で landingPage と同じ注記を使う", () => {
-    for (const trial of [true, false]) {
-      const faqs = fuelLogFaqs(trial);
-      expect(faqs).toHaveLength(3);
-      expect(faqs.find((f) => f.q.includes("無料"))?.a).toContain(aiAvailabilityCopy(trial).faqFreeNote);
-    }
+  it("記入例は部分給油・記録し忘れ・初回の燃費を出さず、平均は合計どうしで割る", () => {
+    const { rows, totalKm, totalL, average } = sampleLog();
+    expect(rows.map((r) => r.efficiency)).toEqual([null, 14, null, 12.86, null, 15]);
+    // (420 + 200 + 250 + 405) ÷ (30 + 15 + 20 + 27)
+    expect([totalKm, totalL, average]).toEqual([1275, 92, 13.86]);
   });
 
   it("構造化データは WebPage + FAQPage で、< をエスケープする", () => {
-    const faqs = fuelLogFaqs(false);
+    const faqs = FUEL_LOG_FAQS;
     const data = JSON.parse(buildFuelLogJsonLd(faqs));
     expect(data["@graph"].map((n: { "@type": string }) => n["@type"])).toEqual(["WebPage", "FAQPage"]);
     expect(data["@graph"][0].url).toBe(FUEL_LOG_CANONICAL_URL);
@@ -112,13 +89,39 @@ describe("燃費管理をエクセルで（/fuel-log-excel）", () => {
     expect(cols.find((c) => c.header === "単価(円/L)")!.input).toContain(`${cost}2/${fuel}2`);
   });
 
+  it("テンプレートは列名 + 100 行で、各行の式はその行を指す", () => {
+    const rows = parseCsvRows(buildExcelTemplateCsv());
+    expect(rows[0].map((h) => h.replace("\uFEFF", ""))).toEqual([...RECORDS_CSV_BASE_HEADERS]);
+    expect(rows).toHaveLength(EXCEL_TEMPLATE_ROWS + 1);
+    expect(rows[1][4]).toBe('=IFERROR(ROUND(D2/C2,1),"")');
+    expect(rows[1][6]).toBe('=IFERROR(ROUND(F2/C2,2),"")');
+    expect(rows[100][6]).toBe('=IFERROR(ROUND(F101/C101,2),"")');
+    expect(rows[100][0]).toBe("");
+  });
+
+  it("テンプレートに書き込んだ行だけを取り込める（式だけの行は読み飛ばす）", () => {
+    const parsed = parseFuelLensCsv(buildExcelTemplateCsv());
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.records).toHaveLength(1);
+    expect(parsed.records[0]).toMatchObject({ date: "2026-11-12", total_distance: 420, fuel_amount: 30, total_cost: 5100, price_per_unit: 170 });
+  });
+
+  it("テンプレートは CSV のダウンロードとして返し、検索結果には出さない", async () => {
+    expect(EXCEL_TEMPLATE_PATH).toBe("/fuel-log-excel/template.csv");
+    const res = getTemplate();
+    expect(res.headers.get("Content-Type")).toContain("text/csv");
+    expect(res.headers.get("Content-Disposition")).toContain("attachment");
+    expect(res.headers.get("X-Robots-Tag")).toBe("noindex");
+    // Excel が UTF-8 と判定できるよう BOM を付ける
+    expect([...new Uint8Array(await res.arrayBuffer()).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+  });
+
   it("任意の列は取り込みの追加列と同じ名前", () => {
     expect(OPTIONAL_COLUMNS.map((c) => c.header)).toEqual(Object.values(RECORD_CSV_EXTRA_HEADERS));
   });
 
-  it("上限は取り込みの実装（lib/backup.ts）と同じ", () => {
-    expect(EXCEL_MAX_FILE_MB).toBe(BACKUP_MAX_TEXT_LENGTH / 1024 / 1024);
-    expect(EXCEL_MAX_RECORDS).toBe(BACKUP_MAX_RECORDS);
+  it("平均燃費の例は、合計どうしの値と燃費の列の平均で違う値になる", () => {
+    expect(averageExample()).toEqual({ byTotal: 17.14, byMean: 15 });
   });
 
   it("ページのとおりに作ったシート（順番を入れ替え・単価と燃費は空・桁区切りあり）を取り込める", () => {
@@ -142,16 +145,8 @@ describe("燃費管理をエクセルで（/fuel-log-excel）", () => {
     expect(backup.vehicles[0].distance_mode).toBe("trip");
   });
 
-  it("FAQ は 3 問で、無料の答えはお試しの有無で landingPage と同じ注記を使う", () => {
-    for (const trial of [true, false]) {
-      const faqs = fuelLogExcelFaqs(trial);
-      expect(faqs).toHaveLength(3);
-      expect(faqs.find((f) => f.q.includes("無料"))?.a).toContain(aiAvailabilityCopy(trial).faqFreeNote);
-    }
-  });
-
   it("構造化データは WebPage + FAQPage で、< をエスケープする", () => {
-    const faqs = fuelLogExcelFaqs(false);
+    const faqs = FUEL_LOG_EXCEL_FAQS;
     const data = JSON.parse(buildFuelLogExcelJsonLd(faqs));
     expect(data["@graph"].map((n: { "@type": string }) => n["@type"])).toEqual(["WebPage", "FAQPage"]);
     expect(data["@graph"][0].url).toBe(FUEL_LOG_EXCEL_CANONICAL_URL);
