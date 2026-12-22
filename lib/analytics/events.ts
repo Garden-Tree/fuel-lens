@@ -20,6 +20,7 @@ export type CtaPage = (typeof CTA_PAGES)[number];
  * guide_top = 記録ガイド（/fuel-log・/fuel-log-excel）の冒頭のアプリへのリンク、
  * guide_inline = /fuel-log の「FuelLens で記録する」の節のアプリへのリンク、
  * excel_import = /fuel-log-excel の取り込み手順の「設定の「インポート」を開く」、
+ * excel_template = /fuel-log-excel のテンプレート（CSV）のダウンロード、
  * route_inline = 区間ページ（/route-gas-cost/[slug]）の車種別の表の下のアプリへの一文リンク
  */
 export const CTA_POSITIONS = [
@@ -32,6 +33,7 @@ export const CTA_POSITIONS = [
   "guide_top",
   "guide_inline",
   "excel_import",
+  "excel_template",
   "route_inline",
   "route_warikan",
 ] as const;

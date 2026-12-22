@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { otherToolLinks } from "@/lib/publicNav";
+import { FUEL_LOG_PATH } from "@/lib/fuelLogPage";
 import { Camera, ChevronRight } from "lucide-react";
 import { PublicPageHeader } from "@/components/LegalPage";
 import { CALC_DESCRIPTION, CALC_FAQS, CALC_H1, CALC_PAGE_TITLE, CALC_PATH, buildCalcJsonLd, calcQuickAnswerText } from "@/lib/calcPage";
@@ -83,7 +84,10 @@ export default function CalcPage() {
                 <strong>満タンにしたらトリップメーターを 0 にリセットする。</strong>次の給油のときの表示が、そのまま区間距離になります。
               </li>
             </ul>
-            <p className="mt-3 text-sm text-sub">1 回ごとの値はぶれやすいので、数回分を記録して平均を見ると傾向がつかめます。</p>
+            <p className="mt-3 text-sm text-sub">
+              1 回ごとの値はぶれやすいので、数回分を記録して平均を見ると傾向がつかめます。
+              残す項目と記入例は<Link href={FUEL_LOG_PATH} className="text-accent underline underline-offset-2 hover:no-underline">燃費記録のつけ方</Link>にあります。
+            </p>
           </section>
 
           <section aria-labelledby="calc-cta" className="rounded-hero border border-accent/40 bg-surface p-5 sm:p-6">

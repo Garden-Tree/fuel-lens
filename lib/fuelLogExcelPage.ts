@@ -26,7 +26,7 @@
  */
 
 import type { FaqEntry } from "./calcPage";
-import { RECORD_CSV_EXTRA_HEADERS, RECORDS_CSV_BASE_HEADERS } from "./csv";
+import { buildCsv, RECORD_CSV_EXTRA_HEADERS, RECORDS_CSV_BASE_HEADERS } from "./csv";
 import { aiAvailabilityCopy } from "./landingPage";
 import { DEFAULT_SITE_URL } from "./siteUrl";
 import { jsonLdString } from "./jsonLd";
@@ -38,11 +38,11 @@ export const FUEL_LOG_EXCEL_TITLE = "燃費管理をエクセルで";
 export const FUEL_LOG_EXCEL_CANONICAL_URL = `${DEFAULT_SITE_URL}${FUEL_LOG_EXCEL_PATH}`;
 
 /** 検索結果のタイトル（absolute で指定する） */
-export const FUEL_LOG_EXCEL_PAGE_TITLE = "燃費管理をエクセルで｜列の作り方と計算式・アプリへの移行 | FuelLens";
+export const FUEL_LOG_EXCEL_PAGE_TITLE = "燃費管理をエクセルで｜無料テンプレートと計算式の作り方 | FuelLens";
 
 /** 検索結果の説明文（110〜120 字）。お試しの有無に触れない */
 export const FUEL_LOG_EXCEL_DESCRIPTION =
-  "エクセルで燃費管理をするなら、日付・区間距離・給油量・金額の列を作り、燃費は区間距離÷給油量の式で出します。部分給油と平均燃費の注意点、同じ列名でCSV保存して、無料の燃費記録アプリFuelLensへ記録をまとめて移す方法も紹介します。";
+  "エクセルの燃費管理に使える、計算式入りの無料テンプレート（登録不要）。日付・区間距離・給油量・金額を入れると、燃費が区間距離÷給油量で出ます。列の作り方、部分給油と平均燃費の注意点、記録をアプリへまとめて移す方法も紹介します。";
 
 /** Excel の IFERROR のヘルプ（Microsoft サポート） */
 export const IFERROR_HELP_URL =
@@ -82,6 +82,30 @@ export function sheetColumns(): SheetColumn[] {
     店舗名: "店の名前",
   };
   return RECORDS_CSV_BASE_HEADERS.map((header) => ({ letter: columnLetter(header), header, input: inputs[header] }));
+}
+
+/** ひな形（計算式入りの CSV）の URL とファイル名。app/fuel-log-excel/template.csv/route.ts が静的に返す */
+export const EXCEL_TEMPLATE_PATH = `${FUEL_LOG_EXCEL_PATH}/template.csv`;
+export const EXCEL_TEMPLATE_FILENAME = "fuel-log-template.csv";
+/** 計算式を入れておく行数（1 行目の列名を除く） */
+export const EXCEL_TEMPLATE_ROWS = 100;
+
+/**
+ * ひな形の CSV。列は sheetColumns と同じで、2 行目に記入例、単価と燃費の列には 2〜101 行目まで式を入れる。
+ * 式は固定の文字列だけから作る（利用者の入力は入らない）ので、lib/csv.ts の escapeCsvField（式を無害化する）は通さない。
+ * 式だけの行は、Excel で CSV に保存し直すと空の行になり、取り込みでは読み飛ばされる。
+ */
+export function buildExcelTemplateCsv(): string {
+  const columns = sheetColumns();
+  const quote = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const example: Record<string, string> = { 車両: "メインカー", "走行距離(km)": "420", 店舗名: "記入例（上書きしてください）" };
+  const rows = Array.from({ length: EXCEL_TEMPLATE_ROWS }, (_, i) =>
+    columns.map(({ header, input }) => {
+      if (input.startsWith("=")) return quote(input.replace(/([A-Z])2/g, `$1${i + 2}`));
+      return i === 0 ? quote(example[header] ?? input) : "";
+    })
+  );
+  return buildCsv(RECORDS_CSV_BASE_HEADERS, rows);
 }
 
 /** 任意で足せる列（RECORD_CSV_EXTRA_HEADERS）と書き方 */

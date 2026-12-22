@@ -10,7 +10,7 @@ import {
   buildFuelLogJsonLd,
   fuelLogExample,
   fuelLogFaqs,
-  partialExampleEfficiency,
+  sampleLog,
 } from "@/lib/fuelLogPage";
 import {
   EXCEL_MAX_FILE_MB,
@@ -19,18 +19,21 @@ import {
   FUEL_LOG_EXCEL_DESCRIPTION,
   FUEL_LOG_EXCEL_PATH,
   FUEL_LOG_EXCEL_TITLE,
+  EXCEL_TEMPLATE_PATH,
+  EXCEL_TEMPLATE_ROWS,
   OPTIONAL_COLUMNS,
+  buildExcelTemplateCsv,
   buildFuelLogExcelJsonLd,
   fuelLogExcelFaqs,
   sheetColumns,
 } from "@/lib/fuelLogExcelPage";
 import { detectFuelLensCsv, fuelLensCsvToBackup, parseFuelLensCsv } from "@/lib/importers/fuellensCsv";
-import { applyFillChain } from "@/lib/fillChain";
 import { aiAvailabilityCopy } from "@/lib/landingPage";
 import { CTA_PAGES } from "@/lib/analytics/events";
 import { FUEL_LOG_GUIDE_LINKS, PUBLIC_TOOL_LINKS, otherGuideLinks } from "@/lib/publicNav";
+import { parseCsvRows } from "@/lib/importers/csvParse";
+import { GET as getTemplate } from "@/app/fuel-log-excel/template.csv/route";
 import sitemap from "@/app/sitemap";
-import type { FuelRecord } from "@/lib/types";
 
 const len = (s: string) => [...s].length;
 
@@ -50,16 +53,11 @@ describe("燃費記録のつけ方（/fuel-log）", () => {
     expect(fuelLogExample()).toEqual({ efficiency: 14, pricePerUnit: 170 });
   });
 
-  it("部分給油の例は連鎖計算（applyFillChain）と同じ値", () => {
-    const base = { vehicle_id: "v", gas_station: null, price_per_unit: null, total_cost: null, fuel_efficiency: null, created_at: "" };
-    const records = [
-      { ...base, id: "a", date: "2026-11-01", total_distance: 300, fuel_amount: 25, is_full: true },
-      { ...base, id: "b", date: "2026-11-05", total_distance: 200, fuel_amount: 15, is_full: false },
-      { ...base, id: "c", date: "2026-11-10", total_distance: 250, fuel_amount: 20, is_full: true },
-    ] as FuelRecord[];
-    const chained = applyFillChain(records, { distance_mode: "trip" });
-    expect(chained.find((r) => r.id === "c")?.fuel_efficiency).toBe(partialExampleEfficiency());
-    expect(partialExampleEfficiency()).toBe(12.86);
+  it("記入例は部分給油・記録し忘れ・初回の燃費を出さず、平均は合計どうしで割る", () => {
+    const { rows, totalKm, totalL, average } = sampleLog();
+    expect(rows.map((r) => r.efficiency)).toEqual([null, 14, null, 12.86, null, 15]);
+    // (420 + 200 + 250 + 405) ÷ (30 + 15 + 20 + 27)
+    expect([totalKm, totalL, average]).toEqual([1275, 92, 13.86]);
   });
 
   it("記録する項目は必須 4 つ", () => {
@@ -110,6 +108,33 @@ describe("燃費管理をエクセルで（/fuel-log-excel）", () => {
     const distance = cols.find((c) => c.header === "走行距離(km)")!.letter;
     expect(cols.find((c) => c.header === "燃費(km/L)")!.input).toContain(`${distance}2/${fuel}2`);
     expect(cols.find((c) => c.header === "単価(円/L)")!.input).toContain(`${cost}2/${fuel}2`);
+  });
+
+  it("テンプレートは列名 + 100 行で、各行の式はその行を指す", () => {
+    const rows = parseCsvRows(buildExcelTemplateCsv());
+    expect(rows[0].map((h) => h.replace("\uFEFF", ""))).toEqual([...RECORDS_CSV_BASE_HEADERS]);
+    expect(rows).toHaveLength(EXCEL_TEMPLATE_ROWS + 1);
+    expect(rows[1][4]).toBe('=IFERROR(ROUND(D2/C2,1),"")');
+    expect(rows[1][6]).toBe('=IFERROR(ROUND(F2/C2,2),"")');
+    expect(rows[100][6]).toBe('=IFERROR(ROUND(F101/C101,2),"")');
+    expect(rows[100][0]).toBe("");
+  });
+
+  it("テンプレートに書き込んだ行だけを取り込める（式だけの行は読み飛ばす）", () => {
+    const parsed = parseFuelLensCsv(buildExcelTemplateCsv());
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.records).toHaveLength(1);
+    expect(parsed.records[0]).toMatchObject({ date: "2026-11-12", total_distance: 420, fuel_amount: 30, total_cost: 5100, price_per_unit: 170 });
+  });
+
+  it("テンプレートは CSV のダウンロードとして返し、検索結果には出さない", async () => {
+    expect(EXCEL_TEMPLATE_PATH).toBe("/fuel-log-excel/template.csv");
+    const res = getTemplate();
+    expect(res.headers.get("Content-Type")).toContain("text/csv");
+    expect(res.headers.get("Content-Disposition")).toContain("attachment");
+    expect(res.headers.get("X-Robots-Tag")).toBe("noindex");
+    // Excel が UTF-8 と判定できるよう BOM を付ける
+    expect([...new Uint8Array(await res.arrayBuffer()).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
   });
 
   it("任意の列は取り込みの追加列と同じ名前", () => {

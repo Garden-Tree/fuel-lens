@@ -10,11 +10,10 @@ import {
   FUEL_LOG_ITEMS,
   FUEL_LOG_PAGE_TITLE,
   FUEL_LOG_PATH,
-  PARTIAL_EXAMPLE,
   buildFuelLogJsonLd,
   fuelLogExample,
   fuelLogFaqs,
-  partialExampleEfficiency,
+  sampleLog,
 } from "@/lib/fuelLogPage";
 import { FUEL_LOG_EXCEL_PATH } from "@/lib/fuelLogExcelPage";
 import { aiAvailabilityCopy } from "@/lib/landingPage";
@@ -50,7 +49,7 @@ export default function FuelLogPage() {
   const aiCopy = aiAvailabilityCopy(trialEnabled);
   const faqs = fuelLogFaqs(trialEnabled);
   const example = fuelLogExample();
-  const partial = partialExampleEfficiency();
+  const sample = sampleLog();
   return (
     <div className="min-h-screen bg-ground font-sans text-ink">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: buildFuelLogJsonLd(faqs) }} />
@@ -119,19 +118,42 @@ export default function FuelLogPage() {
           </section>
 
           <section>
-            <h2>部分給油と記録し忘れ</h2>
-            <ul>
+            <h2>6 回分の記入例</h2>
+            <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+              <table className="w-full border-collapse text-left text-sm">
+                <caption className="sr-only">燃費記録の記入例</caption>
+                <thead>
+                  <tr className="border-b border-line text-sub">
+                    <th scope="col" className="whitespace-nowrap px-2 py-2.5 font-medium">給油日</th>
+                    <th scope="col" className="whitespace-nowrap px-2 py-2.5 text-right font-medium">距離 km</th>
+                    <th scope="col" className="whitespace-nowrap px-2 py-2.5 text-right font-medium">給油 L</th>
+                    <th scope="col" className="whitespace-nowrap px-2 py-2.5 text-right font-medium">km/L</th>
+                    <th scope="col" className="px-2 py-2.5 font-medium">メモ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sample.rows.map((r) => (
+                    <tr key={r.date} className="border-b border-line last:border-b-0">
+                      <th scope="row" className="num px-2 py-2.5 font-medium text-ink">{r.date}</th>
+                      <td className="num px-2 py-2.5 text-right">{r.distance ?? "—"}</td>
+                      <td className="num px-2 py-2.5 text-right">{r.amount}</td>
+                      <td className="num px-2 py-2.5 text-right">{r.efficiency?.toFixed(2) ?? "—"}</td>
+                      <td className="px-2 py-2.5 text-xs text-sub">{r.note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <ul className="mt-3">
               <li>
-                <strong>満タンにしなかった回も記録します。</strong>その回の燃費は出さず、次の満タン給油で区間距離と給油量を足して計算します。
-                例: 部分給油で <span className="num">{PARTIAL_EXAMPLE.partialKm}</span> km・<span className="num">{PARTIAL_EXAMPLE.partialL}</span> L、
-                次の満タンで <span className="num">{PARTIAL_EXAMPLE.fullKm}</span> km・<span className="num">{PARTIAL_EXAMPLE.fullL}</span> L なら、
-                (<span className="num">{PARTIAL_EXAMPLE.partialKm}</span> + <span className="num">{PARTIAL_EXAMPLE.fullKm}</span>) ÷ (
-                <span className="num">{PARTIAL_EXAMPLE.partialL}</span> + <span className="num">{PARTIAL_EXAMPLE.fullL}</span>) ＝{" "}
-                <span className="num">{partial.toFixed(2)}</span> km/L です。
+                <strong>満タンにしなかった回は、燃費を出さない。</strong>次の満タンで、距離と給油量をそれぞれ足して割ります。
               </li>
               <li>
-                <strong>記録し忘れた給油があったら、</strong>その間の給油量が分からないので、次に記録する給油の燃費は出さずに、そこから数え直します。
-                無理に埋めると、燃費の平均が実際とずれます。
+                <strong>記録し忘れた後の 1 回も、燃費を出さない。</strong>抜けた給油の量が分からないので、次の給油から数え直します。
+              </li>
+              <li>
+                <strong>平均燃費は、合計どうしで割る。</strong>この例では、燃費が出た区間の <span className="num">{sample.totalKm.toLocaleString("ja-JP")}</span> km ÷{" "}
+                <span className="num">{sample.totalL}</span> L ＝ <span className="num">{sample.average.toFixed(2)}</span> km/L です。
               </li>
             </ul>
           </section>

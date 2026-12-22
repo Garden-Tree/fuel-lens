@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, FileSpreadsheet } from "lucide-react";
+import { ChevronRight, Download, FileSpreadsheet } from "lucide-react";
 import { PublicPageHeader } from "@/components/LegalPage";
 import AppQrHandoff from "@/components/AppQrHandoff";
 import { otherGuideLinks, otherToolLinks } from "@/lib/publicNav";
 import {
   EXCEL_MAX_FILE_MB,
   EXCEL_MAX_RECORDS,
+  EXCEL_TEMPLATE_PATH,
+  EXCEL_TEMPLATE_ROWS,
   FUEL_LOG_EXCEL_DESCRIPTION,
   FUEL_LOG_EXCEL_PAGE_TITLE,
   FUEL_LOG_EXCEL_PATH,
@@ -60,11 +62,11 @@ export default function FuelLogExcelPage() {
       <main className="mx-auto max-w-[720px] px-4 pb-16 pt-8">
         <h1 className="text-2xl font-bold leading-9">
           燃費管理をエクセルで
-          <span className="mt-1 block text-lg text-sub">列の作り方と計算式、アプリへの移し方</span>
+          <span className="mt-1 block text-lg text-sub">無料テンプレートと計算式、アプリへの移し方</span>
         </h1>
         <p className="mt-3 text-[15px] leading-7 text-sub">
-          エクセルやスプレッドシートで燃費を管理するときの列と数式の例です。列名を FuelLens の CSV と同じにしておけば、
-          あとからアプリに記録をまとめて取り込めます。
+          単価と燃費の計算式が入った表のテンプレートと、その列の作り方です。
+          あとから記録をアプリにまとめて取り込める列名にしてあります。
         </p>
         <p className="mt-2 text-sm">
           <Link href="/app" data-ga-cta="guide_top" className={linkClass}>
@@ -73,6 +75,23 @@ export default function FuelLogExcelPage() {
         </p>
 
         <div className="mt-10 space-y-10 text-[15px] leading-7 text-ink/90 [&_h2]:mb-3 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-ink [&_li]:mt-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2 [&_p+ul]:mt-2 [&_strong]:text-ink [&_ul]:list-disc [&_ul]:pl-5">
+          <section>
+            <h2>テンプレートをダウンロード</h2>
+            <a
+              href={EXCEL_TEMPLATE_PATH}
+              download
+              data-ga-cta="excel_template"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-accent/60 bg-surface px-5 text-sm font-bold text-ink transition-colors hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Download className="h-4 w-4 text-accent" aria-hidden="true" />
+              燃費管理テンプレート（CSV・登録不要）
+            </a>
+            <p className="mt-3">
+              Excel で開き、2 行目の記入例を上書きして使います。計算式は <span className="num">{EXCEL_TEMPLATE_ROWS}</span> 回分入っています。
+              CSV のまま保存すると計算式が消えるので、<strong>最初に「Excel ブック」形式で保存</strong>してください。
+            </p>
+          </section>
+
           <section>
             <h2>列の作り方</h2>
             <p>1 行目に列名、2 行目から 1 回の給油を 1 行で書きます。単価と燃費の列は数式で出します。</p>

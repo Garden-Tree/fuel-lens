@@ -24,7 +24,7 @@ function ctaPositions(): string[] {
 describe("/fuel-log", () => {
   it("記録する項目の表・FAQ 3 問・関連ページを出す", () => {
     render(<FuelLogPage />);
-    const table = screen.getByRole("table");
+    const table = screen.getByRole("table", { name: "燃費の記録に残す項目" });
     expect(within(table).getAllByRole("row")).toHaveLength(FUEL_LOG_ITEMS.length + 1);
     expect(screen.getAllByRole("term")).toHaveLength(3);
     const nav = screen.getByRole("navigation", { name: "関連ページ" });
@@ -36,6 +36,7 @@ describe("/fuel-log", () => {
     render(<FuelLogPage />);
     expect(screen.getByText("14.0")).toBeInTheDocument();
     expect(screen.getByText("12.86")).toBeInTheDocument();
+    expect(screen.getByText("13.86")).toBeInTheDocument();
     const underlined = screen.getAllByRole("link").filter((a) => a.className.includes("underline"));
     expect(underlined.find((a) => a.textContent === "燃費計算")).toHaveAttribute("href", "/calc");
     expect(underlined.find((a) => a.textContent === "燃費管理をエクセルで")).toHaveAttribute("href", "/fuel-log-excel");
@@ -79,7 +80,7 @@ describe("/fuel-log-excel", () => {
 
   it("導線の位置を data-ga-cta で区別し、取り込みは設定画面へ", () => {
     render(<FuelLogExcelPage />);
-    expect(ctaPositions()).toEqual(["guide_top", "excel_import", "cta_box"]);
+    expect(ctaPositions()).toEqual(["guide_top", "excel_template", "excel_import", "cta_box"]);
     expect(screen.getByRole("link", { name: "設定" })).toHaveAttribute("href", "/settings");
   });
 });

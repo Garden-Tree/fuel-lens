@@ -3,6 +3,7 @@
  * 「燃費 記録 つけ方」「満タン法 記録」など、記録を続けたい人の検索からの入口。1 回きりの計算は /calc が受け持つ。
  * 書く内容はアプリの実際の動作に合わせる（新しい機能は足さない）:
  * - 燃費 = 区間距離 ÷ 給油量: lib/calculations.ts の calculateFuelMetrics（例の値もこれで求める）
+ * - 記入例の表（sampleLog）は applyFillChain に通した値を出す
  * - 部分給油（満タン給油のスイッチを切る）は次の満タン給油で距離と給油量をまとめて計算、
  *   「前回の給油を記録し忘れた」はその記録の燃費を出さず次から数え直す: lib/fillChain.ts の applyFillChain、
  *   docs/design-fill-chain.md、components の手動入力フォーム（「満タン給油」「前回の給油を記録し忘れた」）
@@ -15,6 +16,8 @@
 
 import type { FaqEntry } from "./calcPage";
 import { calculateFuelMetrics } from "./calculations";
+import { applyFillChain } from "./fillChain";
+import type { FuelRecord } from "./types";
 import { aiAvailabilityCopy } from "./landingPage";
 import { DEFAULT_SITE_URL } from "./siteUrl";
 import { jsonLdString } from "./jsonLd";
@@ -26,11 +29,11 @@ export const FUEL_LOG_TITLE = "燃費記録のつけ方";
 export const FUEL_LOG_CANONICAL_URL = `${DEFAULT_SITE_URL}${FUEL_LOG_PATH}`;
 
 /** 検索結果のタイトル（ルートレイアウトの `%s | FuelLens` を使わず absolute で指定する） */
-export const FUEL_LOG_PAGE_TITLE = "燃費記録のつけ方｜満タン法で給油ごとに残す4項目 | FuelLens";
+export const FUEL_LOG_PAGE_TITLE = "燃費記録のつけ方｜満タン法の記入例と残す4項目 | FuelLens";
 
 /** 検索結果の説明文（110〜120 字）。お試しの有無に触れない */
 export const FUEL_LOG_DESCRIPTION =
-  "燃費記録は、満タンにするたびに給油日・区間距離・給油量・金額を残すだけ。燃費は区間距離÷給油量で出ます。部分給油や記録し忘れの扱い、長く続けるコツと、写真1枚で燃費を記録できる無料アプリFuelLensの使い方を紹介します。";
+  "燃費記録は、満タンにするたびに給油日・区間距離・給油量・金額を残すだけ。燃費は区間距離÷給油量で出ます。部分給油や記録し忘れを含む6回分の記入例と平均燃費の出し方、続けるコツ、写真1枚で燃費を記録できる無料アプリを紹介します。";
 
 /** 本文の計算の例: 区間距離 (km)・給油量 (L)・支払総額 (円) */
 export const FUEL_LOG_EXAMPLE = { distance: 420, amount: 30, cost: 5100 } as const;
@@ -42,12 +45,49 @@ export function fuelLogExample(): { efficiency: number; pricePerUnit: number } {
   return { efficiency: m.fuel_efficiency ?? 0, pricePerUnit: m.price_per_unit ?? 0 };
 }
 
-/** 部分給油の例: 満タン → 部分給油（200km・15L）→ 満タン（250km・20L）。燃費は (200 + 250) ÷ (15 + 20) */
-export const PARTIAL_EXAMPLE = { partialKm: 200, partialL: 15, fullKm: 250, fullL: 20 } as const;
+/** 記入例の 1 行。distance が null なのは基準づくりの初回 */
+type SampleFill = { date: string; distance: number | null; amount: number; full: boolean; missed: boolean; note: string };
 
-export function partialExampleEfficiency(): number {
-  const { partialKm, partialL, fullKm, fullL } = PARTIAL_EXAMPLE;
-  return calculateFuelMetrics(partialKm + fullKm, partialL + fullL, null).fuel_efficiency ?? 0;
+/** 記入例（6 回分）: 初回 → 通常 → 部分給油 → 満タン → 記録し忘れの後 → 通常 */
+const SAMPLE_FILLS: readonly SampleFill[] = [
+  { date: "10/3", distance: null, amount: 28, full: true, missed: false, note: "初回（基準）" },
+  { date: "10/12", distance: 420, amount: 30, full: true, missed: false, note: "" },
+  { date: "10/19", distance: 200, amount: 15, full: false, missed: false, note: "部分給油" },
+  { date: "10/27", distance: 250, amount: 20, full: true, missed: false, note: "10/19 と合算" },
+  { date: "11/15", distance: 310, amount: 24, full: true, missed: true, note: "記録漏れの後" },
+  { date: "11/24", distance: 405, amount: 27, full: true, missed: false, note: "" },
+];
+
+export type SampleLogRow = SampleFill & { efficiency: number | null };
+
+/** 記入例の各行の燃費と、期間の平均燃費（燃費が出た区間の距離の合計 ÷ 給油量の合計）。アプリと同じ連鎖計算で求める */
+export function sampleLog(): { rows: SampleLogRow[]; totalKm: number; totalL: number; average: number } {
+  const records = SAMPLE_FILLS.map((f, i): FuelRecord => {
+    const [month, day] = f.date.split("/");
+    return {
+      id: `sample-${i}`,
+      vehicle_id: null,
+      date: `2026-${month.padStart(2, "0")}-${day.padStart(2, "0")}`,
+      total_distance: f.distance,
+      fuel_amount: f.amount,
+      total_cost: null,
+      price_per_unit: null,
+      fuel_efficiency: null,
+      gas_station: null,
+      is_full: f.full,
+      missed_previous: f.missed,
+    };
+  });
+  const chained = new Map(applyFillChain(records, { distance_mode: "trip" }).map((r) => [r.id, r]));
+  const rows = SAMPLE_FILLS.map((f, i) => ({ ...f, efficiency: chained.get(`sample-${i}`)?.fuel_efficiency ?? null }));
+  let totalKm = 0;
+  let totalL = 0;
+  for (const r of chained.values()) {
+    if (r.fuel_efficiency == null) continue;
+    totalKm += r.run_distance ?? 0;
+    totalL += r.run_fuel ?? 0;
+  }
+  return { rows, totalKm, totalL, average: calculateFuelMetrics(totalKm, totalL, null).fuel_efficiency ?? 0 };
 }
 
 export type LogItem = { name: string; how: string; required: boolean };
