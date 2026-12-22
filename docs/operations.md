@@ -243,6 +243,7 @@ Vercel Web Analytics（Hobby）はページビューしか取れないため、�
 | `sign_up_prompt_click` | `prompt`（`trial_exhausted`） | お試しを使い切ったときの「ログインして続ける」（`TrialLoginPrompt`） |
 | `a2hs_prompt` | `action`（`shown` / `install_click` / `dismissed` / `installed`） | ホーム画面に追加のカード（`AddToHomeScreenCard`、`lib/useAddToHomeScreen.ts`。`installed` は `appinstalled`） |
 | `share_card` | `method`（`native` / `x` / `download`） | シェアカードの共有の成功・X の投稿画面を開いた・画像の保存（`components/share/ShareCardModal.tsx`） |
+| `drive_cost_calculate` | `toll`（`yes` / `none` / `unknown`）、`picked_on_map` | `/drive-cost` で経路が出たとき（`app/drive-cost/_components/DriveCostCalculator.tsx`）。地名・座標・金額は送らない |
 | `warikan_share` | `method`（`native` / `line` / `copy`） | `/warikan` の結果の「共有する」（Web Share API）・「LINE で送る」・「リンクをコピー」を押した（`app/warikan/_components/WarikanCalculator.tsx`）。入力は URL のクエリに載るが、`page_location` からは scrubUrl で落ちる |
 
 ### 4-6-1. GA4 側の設定
@@ -400,6 +401,38 @@ curl -i -H "Authorization: Bearer <CRON_SECRET>" https://<your-domain>/api/push/
 | `… invalid-private-key` / `subject-localhost` / `subject-whitespace` | 秘密鍵の貼り間違い、`VAPID_SUBJECT` が localhost を指している、空白が混じっている |
 | `送信に失敗: <購読 id> 403 BadJwtToken` | Apple が VAPID の署名を受け付けない。多くは `VAPID_SUBJECT` の形式（`mailto:you@example.com` か `https://<本番ドメイン>` にする） |
 | `送信に失敗: <購読 id> 403 VapidPkHashMismatch` | 購読したときの公開鍵と、今の鍵が違う（鍵を作り直した）。端末でオフ → オンにして購読し直す |
+
+## 4-11. Google Maps Platform（/drive-cost）
+
+`/drive-cost`（地図で 2 地点を選んで高速代とガソリン代を出すページ）は、`GOOGLE_MAPS_SERVER_KEY` と `GOOGLE_MAPS_BROWSER_KEY` の両方があるビルドでだけ公開される。無ければページと API は 404 で、ナビ・サイトマップ・区間ページからのリンクも出ない。
+
+### 4-11-1. 有効にする手順
+
+1. [Google Cloud コンソール](https://console.cloud.google.com/) でプロジェクトを作り、**お支払い** に請求先アカウントを結び付ける。
+2. **API とサービス → ライブラリ** で Maps JavaScript API・Routes API・Places API (New)・Geocoding API を有効にする。
+3. **Google Maps Platform → 割り当て** で、1 日の上限を次の値まで下げる（**必ず行う**。アプリ側の上限は Upstash が落ちるとインスタンスごとの数え方になる）。
+
+   | API | 使うところ | 1 日の上限 | 無料枠（月） |
+   |---|---|---|---|
+   | Routes API（ComputeRoutes） | 距離と高速代。出発日時を指定するので Pro | 150 | 5,000 |
+   | Places API (New)（Autocomplete） | 地名の候補 | 300 | 10,000 |
+   | Places API (New)（Place Details） | 候補の座標 | 300 | 10,000 |
+   | Geocoding API | 地図で選んだ地点の地名 | 300 | 10,000 |
+   | Maps JavaScript API（地図の読み込み） | 地図の表示 | 300 | 10,000 |
+
+4. **お支払い → 予算とアラート** で少額（例: 100 円）の予算を作り、メールで知らせるようにする（予算は通知だけで、課金は止めない。止めるのは 3 の割り当て）。
+5. **認証情報** で鍵を 2 つ作る。
+   - サーバー用: API の制限で Routes API・Places API (New)・Geocoding API だけにする（Vercel は送信元の IP が決まらないので IP の制限は付けられない）。
+   - 地図の表示用: アプリケーションの制限で「ウェブサイト」に `https://fuel-lens.gadelog.com/*`、API の制限で Maps JavaScript API だけにする。
+6. Vercel の **Settings → Environment Variables** の Production に `GOOGLE_MAPS_SERVER_KEY` と `GOOGLE_MAPS_BROWSER_KEY` を入れて再デプロイする。
+
+アプリ側の上限は `lib/server/driveCost/limits.ts`（サイト全体で経路 1 日 150 回・ほかは 300 回、IP ごとに 1 分 40 回・経路 1 日 20 回）。上げるときは無料枠と 3 の割り当ても見直す。料金と無料枠は[公式の価格表](https://developers.google.com/maps/billing-and-pricing/pricing)で確かめる。
+
+### 4-11-2. 確認とやめるとき
+
+- `/drive-cost` で地図が出て、東京駅〜名古屋駅などの合計が出ることを確かめる。地図だけ出ないときは、表示用の鍵のリファラーと API の制限を見る。
+- 2027-02-04 に NEXCO の料金が変わる（深夜割引の見直しなど）。2026-12-23 の時点で Google の料金は変更前のまま。Google が新しい料金を返すようになったら、`lib/driveCost.ts` の `NEW_TOLL_FROM` と画面の注意書きを消す。
+- やめるときは 2 つの環境変数を消して再デプロイする。
 
 ## 5. トラブルシューティング
 

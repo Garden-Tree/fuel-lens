@@ -26,7 +26,12 @@ export default function TermsPage() {
           本サービスは、給油の記録と満タン法による燃費の計算・表示を行います。レシートとトリップメーターの写真を AI（Google Gemini）で読み取る機能もあります。
         </p>
         <p>
-          AI による読み取り結果と燃費の計算結果は目安であり、正確性・完全性を保証しません。保存前に内容を確認し、必要に応じて修正してください。
+          高速代とガソリン代の計算では Google マップの機能を使います。この機能の利用には、
+          <a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener noreferrer">Google マップの追加利用規約</a>と
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google のプライバシーポリシー</a>も適用されます。
+        </p>
+        <p>
+          AI による読み取り結果、燃費の計算結果、高速代と距離は目安であり、正確性・完全性を保証しません。保存前に内容を確認し、必要に応じて修正してください。
         </p>
       </section>
 

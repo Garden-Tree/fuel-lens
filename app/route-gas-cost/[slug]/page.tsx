@@ -41,6 +41,7 @@ import {
 } from "@/lib/routeDetailPage";
 import RouteCta from "../_components/RouteCta";
 import CostBar, { Dot } from "../_components/CostBar";
+import DriveCostLink from "../_components/DriveCostLink";
 import ToolPagePromoCard from "@/components/ToolPagePromoCard";
 import { promoWithDestination, routePagePromo } from "@/lib/promo/toolPage";
 
@@ -298,6 +299,9 @@ export default async function RouteDetailPage({ params }: Props) {
 
           <section>
             <h2>ほかの区間</h2>
+            <div className="mb-3">
+              <DriveCostLink />
+            </div>
             <ul className="space-y-1 text-sm">
               {neighbors.map((r) => {
                 const t = standardTotal(r);

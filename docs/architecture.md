@@ -507,6 +507,14 @@ OG / Twitter 画像は静的な 1 枚（`WARIKAN_OG`。クエリごとの画像�
 高速代の表の下に公開ツールページの PR（`ToolPagePromoCard`）を 1 回だけ置き、区間の種別（`RouteEntry.kind`。都市間 `intercity` 22 区間 / 行楽地 `resort` 23 区間）で `routePagePromo` が選びます（今はどちらも宿の予約サイト じゃらんnet `jalan-route`。文の行き先は `promoWithDestination` が入れる。`TOOL_PAGE_PROMOS` の `routeKinds`）。タイトルは区間名と普通車・片道の概数（`routePageTitle`。` | FuelLens` を除いて 32 字以内）。構造化データは `WebPage` + `BreadcrumbList`（`buildRouteDetailJsonLd`）、OG 画像は `routeDetailOg`。全区間を `app/sitemap.ts` に載せます。
 一覧の FAQ は `ROUTE_GAS_COST_FAQS`、構造化データ（`WebPage` + `FAQPage`）は `buildRouteGasCostJsonLd`、OG 画像は `routeGasCostOg`。アプリへの誘導枠は `app/route-gas-cost/_components/RouteCta.tsx` で共有します。区間ページだけは車種別の表の直後にもアプリへの一文リンク（`ROUTE_INLINE_APP_LINK`、`data-ga-cta="route_inline"`）を置きます（検索から来た人は上の表で読み終えることが多く、ページ下の枠まで届きにくいため）。区間ページのタイトルは合計ではなく高速代とガソリン代を分けて出し（「〇〇 高速代」で検索した人にも金額が分かるように）、32 字を超える区間は「約」を削ります（`routePageTitle`）。見出し（H1）・OG 画像・構造化データの名前はタイトルと同じ語順の「〇〇の高速代とガソリン代」（高速代が未確認の区間は「〇〇の車のガソリン代」）にそろえます（`routeHeading`。見出しとタイトルの言い回しが違うと、Google が検索結果のタイトルを見出しで置き換えるため）。twitter:title もタイトルと同じにします。「何人で割ると1人いくら？」の下の割り勘の計算機へのリンクは、文言に「ガソリン代の割り勘計算」を入れたボタン型（`ROUTE_WARIKAN_LINK_TEXT`、`data-ga-cta="route_warikan"`）です。テストは `tests/routeGasCostPage.test.ts` と `tests/routeDetailPage.test.ts`。公開ページのタイトル（` | FuelLens` を除いて 32 字以内）と説明文（120 字以内・答えの数字が先頭 70 字）の長さは `tests/serpSnippet.test.ts` で全ページまとめて確かめます（モバイルの検索結果で切れないように）。
 
+### 地図で選ぶ高速代とガソリン代のページ（`/drive-cost`）
+
+`app/drive-cost/page.tsx` は、地図か地名で選んだ 2 地点の高速代（普通車・ETC）とガソリン代の合計を出す公開ページです。`driveCostKeys()`（`lib/server/driveCost/keys.ts`）が Google の鍵をそろえられないビルドでは 404 になり、ナビ（`publicToolLinks`）・サイトマップ・区間ページの `DriveCostLink` にも出ません（[operations.md 4-11](./operations.md#4-11-google-maps-platformdrive-cost)）。
+`DriveMap` が地図を出し、押した場所の吹き出し「ここから」「ここまで」とピンのドラッグで地点を決めます。地名の欄（`PlaceField`）は候補から選ぶまで地点にしません（文字のまま経路を聞くと、「東京インターチェンジ」が杉並区と解釈されるなど別の場所になるため）。Google の経路は Google の地図の上にしか描けない（規約）ので、地図も Google を使います。
+API は `/api/drive-cost/places`（候補）・`place`（候補の座標）・`point`（地図の地点の地名）・`route`（距離・時間・高速代・線）で、本体は `lib/server/driveCost/handler.ts`、回数の上限は `limits.ts`。地名・座標・IP はログにも GA4 にも出さず、Google から取った内容は保存しません。
+高速代が取れないときは 0 円にせず「取得できませんでした」と出します。往復は行きの 2 倍です。燃費の初期値は、この端末の記録（未ログインなら localStorage、ログイン中なら同期済みのキャッシュ）から `lib/ownEfficiency.ts` が出した選択中の車両の平均で、無ければ普通車の目安です。NEXCO の料金検索は規約が他サイトへの無断転載を禁じているので、確認用のリンクだけを置きます。
+テストは `tests/driveCost.test.ts` と `tests/components/DriveCostCalculator.test.tsx`。
+
 ### 年間ガソリン代ページ（`/annual-gas-cost`）
 
 `app/annual-gas-cost/page.tsx` は `/gas-cost` と同じ作りの公開ページ（「ガソリン代 年間」「ガソリン代 月額」などの検索からの入口）です。

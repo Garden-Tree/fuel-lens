@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { getSiteUrl } from "@/lib/siteUrl";
+import { DRIVE_COST_PATH } from "@/lib/driveCost";
 import { ROUTES, routePath } from "@/lib/routeGasCostPage";
+import { driveCostKeys } from "@/lib/server/driveCost/keys";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = getSiteUrl();
@@ -9,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/calc`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${base}/gas-cost`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/warikan`, changeFrequency: "monthly", priority: 0.8 },
+    ...(driveCostKeys() ? [{ url: `${base}${DRIVE_COST_PATH}`, changeFrequency: "monthly" as const, priority: 0.8 }] : []),
     { url: `${base}/route-gas-cost`, changeFrequency: "monthly", priority: 0.8 },
     ...ROUTES.map((r) => ({ url: `${base}${routePath(r)}`, changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: `${base}/annual-gas-cost`, changeFrequency: "monthly", priority: 0.8 },
