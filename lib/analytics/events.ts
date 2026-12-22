@@ -17,8 +17,7 @@ export type CtaPage = (typeof CTA_PAGES)[number];
  * hero = ランディングの最初の画面、bottom = ランディングの最後、header = ヘッダーの「今すぐ始める」、
  * cta_box = ツールページ本文の「アプリを使う」の枠、calc_result = 燃費計算の「この内容で FuelLens に記録する」、
  * calc_next = 燃費計算の結果の下の「次回からは写真 1 枚で自動記録」、
- * guide_top = 記録ガイド（/fuel-log・/fuel-log-excel）の冒頭のアプリへのリンク、
- * guide_inline = /fuel-log の「FuelLens で記録する」の節のアプリへのリンク、
+ * guide_top = /fuel-log の冒頭のアプリへのリンク、
  * excel_import = /fuel-log-excel の取り込み手順の「設定の「インポート」を開く」、
  * excel_template = /fuel-log-excel のテンプレート（CSV）のダウンロード、
  * route_inline = 区間ページ（/route-gas-cost/[slug]）の車種別の表の下のアプリへの一文リンク
@@ -31,7 +30,6 @@ export const CTA_POSITIONS = [
   "calc_result",
   "calc_next",
   "guide_top",
-  "guide_inline",
   "excel_import",
   "excel_template",
   "route_inline",

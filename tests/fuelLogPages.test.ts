@@ -1,34 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { BACKUP_MAX_RECORDS, BACKUP_MAX_TEXT_LENGTH } from "@/lib/backup";
 import { RECORD_CSV_EXTRA_HEADERS, RECORDS_CSV_BASE_HEADERS } from "@/lib/csv";
 import {
   FUEL_LOG_CANONICAL_URL,
   FUEL_LOG_DESCRIPTION,
-  FUEL_LOG_ITEMS,
+  FUEL_LOG_FAQS,
   FUEL_LOG_PATH,
   FUEL_LOG_TITLE,
   buildFuelLogJsonLd,
   fuelLogExample,
-  fuelLogFaqs,
   sampleLog,
 } from "@/lib/fuelLogPage";
 import {
-  EXCEL_MAX_FILE_MB,
-  EXCEL_MAX_RECORDS,
   FUEL_LOG_EXCEL_CANONICAL_URL,
   FUEL_LOG_EXCEL_DESCRIPTION,
+  FUEL_LOG_EXCEL_FAQS,
   FUEL_LOG_EXCEL_PATH,
   FUEL_LOG_EXCEL_TITLE,
   EXCEL_TEMPLATE_PATH,
   EXCEL_TEMPLATE_ROWS,
   OPTIONAL_COLUMNS,
   buildExcelTemplateCsv,
+  averageExample,
   buildFuelLogExcelJsonLd,
-  fuelLogExcelFaqs,
   sheetColumns,
 } from "@/lib/fuelLogExcelPage";
 import { detectFuelLensCsv, fuelLensCsvToBackup, parseFuelLensCsv } from "@/lib/importers/fuellensCsv";
-import { aiAvailabilityCopy } from "@/lib/landingPage";
 import { CTA_PAGES } from "@/lib/analytics/events";
 import { FUEL_LOG_GUIDE_LINKS, PUBLIC_TOOL_LINKS, otherGuideLinks } from "@/lib/publicNav";
 import { parseCsvRows } from "@/lib/importers/csvParse";
@@ -60,25 +56,8 @@ describe("燃費記録のつけ方（/fuel-log）", () => {
     expect([totalKm, totalL, average]).toEqual([1275, 92, 13.86]);
   });
 
-  it("記録する項目は必須 4 つ", () => {
-    expect(FUEL_LOG_ITEMS.filter((i) => i.required).map((i) => i.name)).toEqual([
-      "給油日",
-      "区間距離（km）",
-      "給油量（L）",
-      "支払総額（円）",
-    ]);
-  });
-
-  it("FAQ は 3 問で、無料の答えはお試しの有無で landingPage と同じ注記を使う", () => {
-    for (const trial of [true, false]) {
-      const faqs = fuelLogFaqs(trial);
-      expect(faqs).toHaveLength(3);
-      expect(faqs.find((f) => f.q.includes("無料"))?.a).toContain(aiAvailabilityCopy(trial).faqFreeNote);
-    }
-  });
-
   it("構造化データは WebPage + FAQPage で、< をエスケープする", () => {
-    const faqs = fuelLogFaqs(false);
+    const faqs = FUEL_LOG_FAQS;
     const data = JSON.parse(buildFuelLogJsonLd(faqs));
     expect(data["@graph"].map((n: { "@type": string }) => n["@type"])).toEqual(["WebPage", "FAQPage"]);
     expect(data["@graph"][0].url).toBe(FUEL_LOG_CANONICAL_URL);
@@ -141,9 +120,8 @@ describe("燃費管理をエクセルで（/fuel-log-excel）", () => {
     expect(OPTIONAL_COLUMNS.map((c) => c.header)).toEqual(Object.values(RECORD_CSV_EXTRA_HEADERS));
   });
 
-  it("上限は取り込みの実装（lib/backup.ts）と同じ", () => {
-    expect(EXCEL_MAX_FILE_MB).toBe(BACKUP_MAX_TEXT_LENGTH / 1024 / 1024);
-    expect(EXCEL_MAX_RECORDS).toBe(BACKUP_MAX_RECORDS);
+  it("平均燃費の例は、合計どうしの値と燃費の列の平均で違う値になる", () => {
+    expect(averageExample()).toEqual({ byTotal: 17.14, byMean: 15 });
   });
 
   it("ページのとおりに作ったシート（順番を入れ替え・単価と燃費は空・桁区切りあり）を取り込める", () => {
@@ -167,16 +145,8 @@ describe("燃費管理をエクセルで（/fuel-log-excel）", () => {
     expect(backup.vehicles[0].distance_mode).toBe("trip");
   });
 
-  it("FAQ は 3 問で、無料の答えはお試しの有無で landingPage と同じ注記を使う", () => {
-    for (const trial of [true, false]) {
-      const faqs = fuelLogExcelFaqs(trial);
-      expect(faqs).toHaveLength(3);
-      expect(faqs.find((f) => f.q.includes("無料"))?.a).toContain(aiAvailabilityCopy(trial).faqFreeNote);
-    }
-  });
-
   it("構造化データは WebPage + FAQPage で、< をエスケープする", () => {
-    const faqs = fuelLogExcelFaqs(false);
+    const faqs = FUEL_LOG_EXCEL_FAQS;
     const data = JSON.parse(buildFuelLogExcelJsonLd(faqs));
     expect(data["@graph"].map((n: { "@type": string }) => n["@type"])).toEqual(["WebPage", "FAQPage"]);
     expect(data["@graph"][0].url).toBe(FUEL_LOG_EXCEL_CANONICAL_URL);

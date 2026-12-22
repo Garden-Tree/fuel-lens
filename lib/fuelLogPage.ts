@@ -8,9 +8,6 @@
  *   「前回の給油を記録し忘れた」はその記録の燃費を出さず次から数え直す: lib/fillChain.ts の applyFillChain、
  *   docs/design-fill-chain.md、components の手動入力フォーム（「満タン給油」「前回の給油を記録し忘れた」）
  * - オドメーター方式（積算距離の差から区間距離）: 車両の distance_mode（docs/design-fill-chain.md）
- * - 写真の読み取り項目（給油量・金額・区間距離など）: lib/landingPage.ts の howToScan と同じ範囲
- * - 統計画面: 燃費の推移・月ごとの給油代・単価の推移（app/(app)/stats/_components）
- * - AI の読み取りの可否（お試しの有無）: lib/landingPage.ts の aiAvailabilityCopy（静的描画なのでビルド時の値）
  * 他社のアプリについては書かない。
  */
 
@@ -18,7 +15,6 @@ import type { FaqEntry } from "./calcPage";
 import { calculateFuelMetrics } from "./calculations";
 import { applyFillChain } from "./fillChain";
 import type { FuelRecord } from "./types";
-import { aiAvailabilityCopy } from "./landingPage";
 import { DEFAULT_SITE_URL } from "./siteUrl";
 import { jsonLdString } from "./jsonLd";
 
@@ -33,7 +29,7 @@ export const FUEL_LOG_PAGE_TITLE = "燃費記録のつけ方｜満タン法の�
 
 /** 検索結果の説明文（110〜120 字）。お試しの有無に触れない */
 export const FUEL_LOG_DESCRIPTION =
-  "燃費記録は、満タンにするたびに給油日・区間距離・給油量・金額を残すだけ。燃費は区間距離÷給油量で出ます。部分給油や記録し忘れを含む6回分の記入例と平均燃費の出し方、続けるコツ、写真1枚で燃費を記録できる無料アプリを紹介します。";
+  "燃費記録は、満タンにするたびに給油日・区間距離・給油量・金額を残すだけ。燃費は区間距離÷給油量で出ます。部分給油や記録し忘れを含む6回分の記入例と、平均燃費の出し方を図で説明します。写真1枚で燃費を記録できる無料アプリもあります。";
 
 /** 本文の計算の例: 区間距離 (km)・給油量 (L)・支払総額 (円) */
 export const FUEL_LOG_EXAMPLE = { distance: 420, amount: 30, cost: 5100 } as const;
@@ -53,7 +49,7 @@ const SAMPLE_FILLS: readonly SampleFill[] = [
   { date: "10/3", distance: null, amount: 28, full: true, missed: false, note: "初回（基準）" },
   { date: "10/12", distance: 420, amount: 30, full: true, missed: false, note: "" },
   { date: "10/19", distance: 200, amount: 15, full: false, missed: false, note: "部分給油" },
-  { date: "10/27", distance: 250, amount: 20, full: true, missed: false, note: "10/19 と合算" },
+  { date: "10/27", distance: 250, amount: 20, full: true, missed: false, note: "" },
   { date: "11/15", distance: 310, amount: 24, full: true, missed: true, note: "記録漏れの後" },
   { date: "11/24", distance: 405, amount: 27, full: true, missed: false, note: "" },
 ];
@@ -90,39 +86,17 @@ export function sampleLog(): { rows: SampleLogRow[]; totalKm: number; totalL: nu
   return { rows, totalKm, totalL, average: calculateFuelMetrics(totalKm, totalL, null).fuel_efficiency ?? 0 };
 }
 
-export type LogItem = { name: string; how: string; required: boolean };
-
-/** 給油のたびに残す項目。required = 燃費と単価の計算に必要 */
-export const FUEL_LOG_ITEMS: readonly LogItem[] = [
-  { name: "給油日", how: "レシートの日付", required: true },
-  { name: "区間距離（km）", how: "前回の給油からのトリップメーターの値", required: true },
-  { name: "給油量（L）", how: "レシートの給油量", required: true },
-  { name: "支払総額（円）", how: "レシートの合計金額", required: true },
-  { name: "満タンかどうか", how: "満タンまで入れなかった回は印を付ける", required: false },
-  { name: "店名・燃料の種類・メモ", how: "あとで比べたいときに", required: false },
+/** ページの FAQ と JSON-LD の FAQPage で共有する。本文の図と表で答えていることは載せない */
+export const FUEL_LOG_FAQS: readonly FaqEntry[] = [
+  {
+    q: "車に表示される平均燃費と違うのはなぜ？",
+    a: "車の燃費計が出すのは、車が測った値から計算した目安です。満タン法は実際の給油量で割るため、差が出ることがあります。",
+  },
+  {
+    q: "トリップメーターをリセットし忘れたら？",
+    a: "オドメーター（積算距離）を毎回残しておけば、前回との差が区間距離になります。FuelLens はこの差を自動で計算できます。",
+  },
 ];
-
-/**
- * ページの FAQ と JSON-LD の FAQPage で共有する。本文（記録する項目・手順・部分給油と記録し忘れ・続けるコツ）で答えていることは載せない。
- * AI の読み取りの可否はお試しの有無で変わる。
- */
-export function fuelLogFaqs(trialEnabled: boolean): FaqEntry[] {
-  const ai = aiAvailabilityCopy(trialEnabled);
-  return [
-    {
-      q: "車のメーターに出る平均燃費と違うのはなぜ？",
-      a: "車の燃費計は車が測った値から計算した目安で、満タン法の値と一致するとは限りません。満タン法は実際に入れた給油量で割るので、給油の記録から出した燃費として比べやすい値です。",
-    },
-    {
-      q: "トリップメーターをリセットし忘れたら？",
-      a: "積算距離（オドメーター）を毎回残しておけば、前回との差が区間距離になります。FuelLens では車両の距離の入力方式を「オドメーター」にすると、積算距離の差から区間距離を自動で計算します。",
-    },
-    {
-      q: "無料で使えますか？",
-      a: `はい、すべての基本機能を無料で使えます${ai.faqFreeNote}。手入力と記録の保存は登録なしでも使えます。`,
-    },
-  ];
-}
 
 /**
  * /fuel-log の構造化データ（WebPage + FAQPage）を JSON 文字列で返す。
