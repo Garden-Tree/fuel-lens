@@ -48,7 +48,7 @@ const FLOW: readonly FlowStep[] = [
   { icon: Fuel, label: "満タンに" },
   { icon: RotateCcw, label: "0 に戻す" },
   { icon: Route, label: "走る" },
-  { icon: NotebookPen, label: "満タンで記録" },
+  { icon: NotebookPen, label: "記録する" },
 ];
 
 /** 記入例の棒の長さの基準（km/L）。右に数値を置く余白を残す */
