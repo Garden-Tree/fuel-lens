@@ -16,8 +16,8 @@ describe("trackEvent", () => {
   it("gtag があれば event として送る", () => {
     const gtag = vi.fn();
     vi.stubGlobal("window", { gtag });
-    trackEvent("record_saved", { source: "scan", is_first: true, distance_mode: "trip" });
-    expect(gtag).toHaveBeenCalledWith("event", "record_saved", { source: "scan", is_first: true, distance_mode: "trip" });
+    trackEvent("record_saved", { record_source: "scan", is_first: true, distance_mode: "trip" });
+    expect(gtag).toHaveBeenCalledWith("event", "record_saved", { record_source: "scan", is_first: true, distance_mode: "trip" });
   });
 
   it("gtag が投げても呼び出し元には投げない", () => {
@@ -47,6 +47,10 @@ describe("trackEvent", () => {
 });
 
 describe("sanitizeEventParams", () => {
+  it("GA4 が流入元として読む名前（source など）は落とす", () => {
+    expect(sanitizeEventParams({ source: "scan", medium: "x", campaign: "y", record_source: "scan" })).toEqual({ record_source: "scan" });
+  });
+
   it("列挙値・真偽値・有限の数値だけ残す", () => {
     expect(
       sanitizeEventParams({

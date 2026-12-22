@@ -59,8 +59,8 @@ export type AnalyticsEvents = {
   promo_click: PromoEventParams;
   /** trial = 未ログインのお試し読み取り */
   scan_start: { mode: ScanMode; logged_in: boolean; trial: boolean };
-  /** is_first = 保存前の記録が 0 件だった。distance_mode は取り込み・復元（複数車両）では mixed */
-  record_saved: { source: RecordSource; is_first: boolean; distance_mode: DistanceMode | "mixed" };
+  /** record_source = 記録の入口（`source` は GA4 の参照元と重なるので使わない）。is_first = 保存前の記録が 0 件だった。distance_mode は取り込み・復元（複数車両）では mixed */
+  record_saved: { record_source: RecordSource; is_first: boolean; distance_mode: DistanceMode | "mixed" };
   sign_up_prompt_click: { prompt: "trial_exhausted" };
   a2hs_prompt: { action: A2hsAction };
   share_card: { method: ShareMethod };
@@ -83,10 +83,17 @@ declare global {
 /** 列挙値として送ってよい文字列（英小文字・数字・_ - / だけの 40 文字以内）。メール・日本語・URL のクエリは通らない */
 const ENUM_LIKE = /^[a-z0-9_/-]{1,40}$/;
 
-/** 送る直前の最終チェック。列挙値らしくない文字列・有限でない数値・それ以外の型は落とす */
+/**
+ * GA4 が流入元（参照元・メディア・キャンペーン）として読むパラメータ名。イベントに付けるとセッションの参照元が
+ * その値に置き換わる（2026-12 に record_saved の source で起きた）ので、送る直前に落とす
+ */
+export const RESERVED_TRAFFIC_PARAMS: readonly string[] = ["source", "medium", "campaign", "campaign_id", "term", "content"];
+
+/** 送る直前の最終チェック。流入元と重なる名前・列挙値らしくない文字列・有限でない数値・それ以外の型は落とす */
 export function sanitizeEventParams(params: Record<string, unknown>): Record<string, ParamValue> {
   const out: Record<string, ParamValue> = {};
   for (const [key, value] of Object.entries(params)) {
+    if (RESERVED_TRAFFIC_PARAMS.includes(key)) continue;
     if (typeof value === "boolean") out[key] = value;
     else if (typeof value === "number" && Number.isFinite(value)) out[key] = value;
     else if (typeof value === "string" && ENUM_LIKE.test(value)) out[key] = value;

@@ -75,7 +75,7 @@ export function useRestoreRunner({
       // 計測（GA4）: 記録を 1 件以上追加できたときだけ。複数車両にまたがるので distance_mode は mixed
       if (result.recordsAdded > 0) {
         trackEvent("record_saved", {
-          source: kind === "import" ? "import" : "restore",
+          record_source: kind === "import" ? "import" : "restore",
           is_first: result.existingRecords === 0,
           distance_mode: "mixed",
         });
