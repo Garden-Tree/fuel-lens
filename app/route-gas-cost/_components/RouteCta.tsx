@@ -15,11 +15,10 @@ export default function RouteCta() {
         </div>
         <div className="min-w-0">
           <h2 id="route-cta" className="mb-1! text-base! leading-6">
-            自分の車の実燃費で見積もるなら FuelLens
+            自分の車の燃費を写真で記録する
           </h2>
           <p className="text-sm leading-6 text-sub">
-            表の燃費は一般的な目安です。FuelLens はレシートとトリップメーターが写った写真を撮るだけで、AI が給油量・金額・区間距離を読み取り、
-            満タン法で実燃費を記録します。
+            レシートとメーターを一緒に撮ると、AI が数字を読み取って燃費を計算します。
           </p>
         </div>
       </div>
