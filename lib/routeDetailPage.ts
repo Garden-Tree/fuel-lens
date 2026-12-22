@@ -199,7 +199,7 @@ export function routeFaqs(route: RouteEntry): FaqEntry[] {
     faqs.push({
       q: `ETC カードが無いと${route.name}の高速代はいくら？`,
       a:
-        `現金などの通常料金は、普通車${yen(route.cashToll.standard)}円、軽自動車${yen(route.cashToll.kei)}円です。` +
+        `現金などの通常料金は普通車${yen(route.cashToll.standard)}円、軽自動車${yen(route.cashToll.kei)}円です。` +
         (diff > 0 ? `普通車は平日昼間の ETC より${yen(diff)}円高くなります。` : "平日昼間の ETC と同じ料金です。"),
     });
   }
