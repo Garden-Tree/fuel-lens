@@ -1,6 +1,6 @@
 /**
  * 区間ごとのページ（/route-gas-cost/[slug]）の純粋なロジック: 車種別のガソリン代と高速代の合計、人数で割った額、
- * 区間ごとの数字から書く段落（所要時間・休日・深夜の料金。routeInsights）と FAQ（routeFaqs）、
+ * いちばん安い時間帯の一文（routeCheapestNote）と FAQ（routeFaqs）、
  * 割り勘の計算機へのリンク、近くの区間、メタデータ、構造化データ、OG 画像。
  * 区間のデータ・丸め・単価は routeGasCostPage.ts（→ gasCostPage.ts の computeGasCost）に任せ、ここでは複製しない。
  */
@@ -12,7 +12,6 @@ import { NATIONAL_GAS_PRICE } from "./nationalGasPrice";
 import { WARIKAN_CALCULATOR_ID, WARIKAN_PATH, buildWarikanQuery, computeWarikan, type WarikanInput } from "./warikanPage";
 import {
   ROUTES,
-  ROUTE_EXTRA_SOURCE,
   ROUTE_GAS_COST_CANONICAL_URL,
   ROUTE_PRICE,
   SITE_ORIGIN,
@@ -89,11 +88,6 @@ export function routePageDescription(route: RouteEntry): string {
   return `${both}は、普通車でガソリン代と高速代の合計が片道約${yenRough(t.totalOneWay)}円・往復約${yenRough(t.totalRoundTrip)}円。どちら向きも同じ金額です（高速代はETC）。車種別・人数で割った額も。`;
 }
 
-/** 本文の導入に添える一文（逆方向で来た人向け）。距離と高速代はどちら向きでも同じなので、同じ金額が目安になる */
-export function routeReverseNote(route: RouteEntry): string {
-  return `${routeFromTo(route, true)}へ走る場合も、距離と高速代は同じなので、このページの金額がそのまま目安になります。`;
-}
-
 export type RouteCarRow = {
   id: string;
   label: string;
@@ -114,12 +108,11 @@ export function routeCarRows(route: RouteEntry): RouteCarRow[] {
 
 /**
  * 車種別の表の下に置くアプリ（/app）への一文リンク（data-ga-cta="route_inline"）。
- * ページ下の RouteCta と同じ言い回しにしない。lead のあとに link をリンクとして続ける
+ * ページ下の RouteCta と同じ言い回しにしない
  */
 export const ROUTE_INLINE_APP_LINK = {
   href: "/app",
-  lead: "実際のガソリン代は自分の車の燃費で変わります。",
-  link: "レシートとトリップメーターの写真から実燃費を記録する（無料）",
+  link: "写真 1 枚で自分の車の燃費を記録する（無料）",
 } as const;
 
 /** 人数で割る例の人数 */
@@ -152,7 +145,7 @@ export function routeSplits(route: RouteEntry): { people: number; perPerson: num
 
 /** 割り勘の計算機へのリンク（普通車・往復・4 人の値を入れた状態） */
 /** 区間ページから割り勘の計算機へのリンクの文言。リンク先の主な検索語（ガソリン代の割り勘）をそのまま入れる */
-export const ROUTE_WARIKAN_LINK_TEXT = "ガソリン代の割り勘計算で、人数や運転手の分を変えて計算する";
+export const ROUTE_WARIKAN_LINK_TEXT = "人数を変えてガソリン代の割り勘を計算する";
 
 export function routeWarikanLink(route: RouteEntry, people: number = 4): string {
   return `${WARIKAN_PATH}?${buildWarikanQuery(routeWarikanInput(route, people))}#${WARIKAN_CALCULATOR_ID}`;
@@ -166,20 +159,12 @@ export function formatDuration(min: number): string {
   return m === 0 ? `${h}時間` : `${h}時間${m}分`;
 }
 
-/** 休憩の目安の間隔（分）。2 時間ごとに休憩するとして、途中の休憩の回数を数える */
-export const REST_INTERVAL_MIN = 120;
-
-/** 渋滞なしの所要時間で、2 時間ごとに休憩したときの途中の休憩の回数（2 時間ちょうどまでは 0 回） */
-export function restStops(durationMin: number): number {
-  return Math.max(0, Math.ceil(durationMin / REST_INTERVAL_MIN) - 1);
-}
-
 /** 片道で使うガソリンの量（L、小数 1 桁）。表と同じ 5 km 単位の距離で計算する */
 export function oneWayLiters(route: RouteEntry, efficiency: number): number {
   return Math.round((displayKm(route.sourceKm) / efficiency) * 10) / 10;
 }
 
-export type RouteTollComparisonRow = { label: string; note: string; toll: RouteToll };
+export type RouteTollComparisonRow = { label: string; toll: RouteToll };
 
 /**
  * 高速代の比較表（平日昼間・休日・深夜の ETC 料金）。確認できた行だけ。平日昼間の料金が無ければ空。
@@ -187,78 +172,23 @@ export type RouteTollComparisonRow = { label: string; note: string; toll: RouteT
  */
 export function routeTollComparison(route: RouteEntry): RouteTollComparisonRow[] {
   if (!route.toll) return [];
-  const dep = route.departure ?? ROUTE_EXTRA_SOURCE.departure;
   const rows: (RouteTollComparisonRow | null)[] = [
-    { label: "平日昼間", note: `ETC・平日 ${dep} 出発`, toll: route.toll },
-    route.holidayToll ? { label: "休日", note: `ETC・土曜 ${dep} 出発`, toll: route.holidayToll } : null,
-    route.nightToll ? { label: "深夜", note: "ETC・平日 0:00 出発", toll: route.nightToll } : null,
+    { label: "平日昼間", toll: route.toll },
+    route.holidayToll ? { label: "休日", toll: route.holidayToll } : null,
+    route.nightToll ? { label: "深夜", toll: route.nightToll } : null,
   ];
   return rows.filter((r): r is RouteTollComparisonRow => r !== null);
 }
 
-const KEI = CAR_TYPE_EFFICIENCIES.find((c) => c.id === "kei")!;
-
-/**
- * 区間ごとの数字から言えることだけを書いた段落（所要時間と休憩、休日割引、深夜割引、ガソリンの量）。
- * 確認できなかった項目（null）の段落は出さない。文は区間の数字で変わる
- */
-export function routeInsights(route: RouteEntry): string[] {
-  const paragraphs: string[] = [];
-
-  if (route.durationMin != null) {
-    const d = route.durationMin;
-    const speed = Math.round(route.sourceKm / (d / 60));
-    const rests = restStops(d);
-    const restText =
-      rests === 0
-        ? "2時間以内に着くので、2時間ごとに休憩するとしても途中の休憩は要りません。"
-        : `2時間ごとに休憩するなら、途中で${rests}回は休憩を入れることになります。`;
-    const roundTrip = `${route.kind === "resort" ? "日帰りで往復すると" : "往復すると"}、運転は渋滞なしでも計${formatDuration(d * 2)}です。`;
-    paragraphs.push(
-      `${route.from}から${route.to}までは、ルート検索の所要時間で渋滞なしの目安が${formatDuration(d)}（休憩を含まない。平均時速は約${speed}km）。${restText}${roundTrip}`
-    );
-  }
-
-  if (route.toll && route.holidayToll) {
-    const diff = route.toll.standard - route.holidayToll.standard;
-    if (diff > 0) {
-      const pct = Math.round((diff / route.toll.standard) * 100);
-      const total = gasCostYen(displayKm(route.sourceKm), STANDARD_EFFICIENCY, true) + route.holidayToll.standard * 2;
-      const perPerson = computeWarikan(routeWarikanInput(route, 4, route.holidayToll.standard)).perPerson ?? 0;
-      paragraphs.push(
-        `土日祝（休日割引の適用除外日を除く）に走ると、休日割引で普通車の高速代は${yen(route.holidayToll.standard)}円になり、平日昼間より片道${yen(diff)}円（約${pct}%）安くなります。` +
-          `休日に往復すると、ガソリン代と合わせて${yen(total)}円で、家族4人なら1人${yen(perPerson)}円（${SPLIT_ROUNDING_NOTE}）です。`
-      );
-    } else {
-      paragraphs.push(`この区間は土曜に検索しても普通車の高速代が${yen(route.toll.standard)}円で、平日昼間と変わりませんでした（休日割引が付かない）。`);
-    }
-  }
-
-  if (route.toll && route.nightToll) {
-    const diff = route.toll.standard - route.nightToll.standard;
-    let compare = "";
-    if (route.holidayToll) {
-      const vsHoliday = route.holidayToll.standard - route.nightToll.standard;
-      compare =
-        vsHoliday > 0
-          ? `休日の料金よりさらに${yen(vsHoliday)}円安く、この区間では深夜がいちばん安くなります。`
-          : vsHoliday < 0
-            ? `ただしこの区間では休日の料金のほうが${yen(-vsHoliday)}円安く、深夜に走るより土日祝の昼間のほうが安くなります。`
-            : "休日の料金と同じです。";
-    }
-    paragraphs.push(
-      diff > 0
-        ? `平日の深夜0時に入口のICを通ると、深夜割引で普通車の高速代は${yen(route.nightToll.standard)}円（平日昼間より${yen(diff)}円安い）。${compare}`
-        : `平日の深夜0時に出ても、普通車の高速代は${yen(route.nightToll.standard)}円で平日昼間と変わりませんでした。`
-    );
-  }
-
-  const litersStd = oneWayLiters(route, STANDARD_EFFICIENCY);
-  const litersKei = oneWayLiters(route, KEI.efficiency);
-  paragraphs.push(
-    `${route.name}で使うガソリンは片道で普通車が約${litersStd.toFixed(1)}L（燃費${STANDARD_EFFICIENCY}km/L）、軽自動車が約${litersKei.toFixed(1)}L（${KEI.efficiency}km/L）で、往復では普通車で約${(litersStd * 2).toFixed(1)}Lです。`
-  );
-  return paragraphs;
+/** 高速代のグラフの下に添える一文。区間ごとに、いちばん安い時間帯と平日昼間との差を書く。比べる料金が無ければ null */
+export function routeCheapestNote(route: RouteEntry): string | null {
+  const [day, ...others] = routeTollComparison(route);
+  if (!day || others.length === 0) return null;
+  const min = Math.min(...others.map((r) => r.toll.standard));
+  const diff = day.toll.standard - min;
+  if (diff <= 0) return "割引のある時間帯はありません。";
+  const names = others.filter((r) => r.toll.standard === min).map((r) => r.label);
+  return `いちばん安いのは${names.join("と")}で、平日昼間より片道${yen(diff)}円下がります。`;
 }
 
 /** 区間ページの FAQ（本文で答えていないことだけ。ETC なしの料金と、ハイオク車のガソリン代） */
@@ -269,9 +199,8 @@ export function routeFaqs(route: RouteEntry): FaqEntry[] {
     faqs.push({
       q: `ETC カードが無いと${route.name}の高速代はいくら？`,
       a:
-        `ETC を使わない通常料金（現金等）は普通車で${yen(route.cashToll.standard)}円、軽自動車等で${yen(route.cashToll.kei)}円です。` +
-        (diff > 0 ? `平日昼間の ETC 料金より普通車で${yen(diff)}円高く、` : "平日昼間の ETC 料金と同じですが、") +
-        "休日割引・深夜割引は付きません。",
+        `現金などの通常料金は普通車${yen(route.cashToll.standard)}円、軽自動車${yen(route.cashToll.kei)}円です。` +
+        (diff > 0 ? `普通車は平日昼間の ETC より${yen(diff)}円高くなります。` : "平日昼間の ETC と同じ料金です。"),
     });
   }
   const km = displayKm(route.sourceKm);
@@ -280,7 +209,7 @@ export function routeFaqs(route: RouteEntry): FaqEntry[] {
   const highOctaneRound = gasCostYen(km, STANDARD_EFFICIENCY, true, NATIONAL_GAS_PRICE.highOctane);
   faqs.push({
     q: `ハイオク車だと${route.name}のガソリン代はいくら？`,
-    a: `ハイオクの全国平均 ${formatPrice(NATIONAL_GAS_PRICE.highOctane)}円/L で、燃費${STANDARD_EFFICIENCY}km/L の車なら片道${yen(highOctane)}円・往復${yen(highOctaneRound)}円です。レギュラーより片道${yen(highOctane - regular)}円高くなります。`,
+    a: `燃費${STANDARD_EFFICIENCY}km/L の車なら片道${yen(highOctane)}円、往復${yen(highOctaneRound)}円です（${formatPrice(NATIONAL_GAS_PRICE.highOctane)}円/L）。レギュラーより片道${yen(highOctane - regular)}円高くなります。`,
   });
   return faqs;
 }
