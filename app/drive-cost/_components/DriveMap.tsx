@@ -18,6 +18,9 @@ type Props = {
 /** 本州がおおむね入る初期表示 */
 const INITIAL = { center: { lat: 36.2, lng: 137.6 }, zoom: 6 };
 const PIN = { from: { text: "発", color: "#34d399" }, to: { text: "着", color: "#f87171" } } as const;
+/** 細いピンの形。先端 (0, 0) が地点を指し、頭（中心 PIN_HEAD_Y）に「発」「着」を書く */
+const PIN_PATH = "M0,0 L-1.5,-20 C-2.5,-25 -13,-26 -13,-37 A13,13 0 1 1 13,-37 C13,-26 2.5,-25 1.5,-20 Z";
+const PIN_HEAD_Y = -37;
 
 /** 地図の下地を画面の配色（暗い色）に寄せる */
 const DARK_STYLES: google.maps.MapTypeStyle[] = [
@@ -115,7 +118,15 @@ export default function DriveMap({ apiKey, from, to, polyline, onPick }: Props) 
         draggable: true,
         title: kind === "from" ? "出発地" : "目的地",
         label: { text: PIN[kind].text, color: "#10202e", fontSize: "13px", fontWeight: "700" },
-        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 15, fillColor: PIN[kind].color, fillOpacity: 1, strokeColor: "#ffffff", strokeWeight: 2 },
+        icon: {
+          path: PIN_PATH,
+          anchor: new google.maps.Point(0, 0),
+          labelOrigin: new google.maps.Point(0, PIN_HEAD_Y),
+          fillColor: PIN[kind].color,
+          fillOpacity: 1,
+          strokeColor: "#ffffff",
+          strokeWeight: 1.5,
+        },
       });
       marker.addListener("dragend", (e: google.maps.MapMouseEvent) => {
         if (e.latLng) pickRef.current(kind, e.latLng.toJSON());
@@ -133,7 +144,8 @@ export default function DriveMap({ apiKey, from, to, polyline, onPick }: Props) 
     if (points.length > 0) {
       const bounds = new google.maps.LatLngBounds();
       points.forEach((point) => bounds.extend(point));
-      map.fitBounds(bounds, 40);
+      // ピンは地点から上に伸びるので、上の余白を広めに取る
+      map.fitBounds(bounds, { top: 68, right: 40, bottom: 32, left: 40 });
     } else {
       const only = from ?? to;
       if (only && !map.getBounds()?.contains(only)) map.panTo(only);
