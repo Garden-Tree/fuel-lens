@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ANNUAL_GAS_COST_DESCRIPTION, ANNUAL_GAS_COST_PAGE_TITLE, QUICK_ANSWER_EXAMPLE, exampleMonthlyAndYearly } from "@/lib/annualGasCostPage";
 import { CALC_DESCRIPTION, CALC_PAGE_TITLE, calcExample } from "@/lib/calcPage";
+import { DRIVE_COST_DESCRIPTION, DRIVE_COST_PAGE_TITLE } from "@/lib/driveCost";
 import { FUEL_CONVERT_DESCRIPTION, FUEL_CONVERT_PAGE_TITLE } from "@/lib/fuelConvertPage";
 import { FUEL_LOG_DESCRIPTION, FUEL_LOG_PAGE_TITLE } from "@/lib/fuelLogPage";
 import { FUEL_LOG_EXCEL_DESCRIPTION, FUEL_LOG_EXCEL_PAGE_TITLE } from "@/lib/fuelLogExcelPage";
@@ -45,6 +46,7 @@ function publicPages(): Page[] {
     { path: "/fuel-convert", title: FUEL_CONVERT_PAGE_TITLE, description: FUEL_CONVERT_DESCRIPTION, answer: "相互に換算" },
     { path: "/gas-cost", title: GAS_COST_PAGE_TITLE, description: GAS_COST_DESCRIPTION, answer: `普通車で約${standard.cost}円` },
     { path: "/annual-gas-cost", title: ANNUAL_GAS_COST_PAGE_TITLE, description: ANNUAL_GAS_COST_DESCRIPTION, answer: `月約${annual.monthly}円` },
+    { path: "/drive-cost", title: DRIVE_COST_PAGE_TITLE, description: DRIVE_COST_DESCRIPTION, answer: "高速代（ETC）とガソリン代の合計" },
     { path: "/warikan", title: WARIKAN_PAGE_TITLE, description: WARIKAN_DESCRIPTION, answer: "1人いくら" },
     { path: "/fuel-log", title: FUEL_LOG_PAGE_TITLE, description: FUEL_LOG_DESCRIPTION, answer: "区間距離÷給油量" },
     { path: "/fuel-log-excel", title: FUEL_LOG_EXCEL_PAGE_TITLE, description: FUEL_LOG_EXCEL_DESCRIPTION, answer: "区間距離÷給油量" },

@@ -26,6 +26,7 @@ import {
 } from "@/lib/routeGasCostPage";
 import RouteCta from "./_components/RouteCta";
 import CostPair from "./_components/CostPair";
+import DriveCostLink from "./_components/DriveCostLink";
 
 // ログイン不要の主要区間のガソリン代・高速代ページ（「東京 大阪 ガソリン代」「大阪から東京 車 ガソリン代」などの検索からの入口）。
 // 計算機は持たず、全体が静的。区間ごとの詳細は ./[slug]/page.tsx。
@@ -62,6 +63,9 @@ export default function RouteGasCostPage() {
           {routeListReverseNote()}
           区間名を押すと、車種別の合計や人数で割った金額が出ます。
         </p>
+        <div className="mt-4">
+          <DriveCostLink />
+        </div>
 
         <div className="mt-8 space-y-10 text-[15px] leading-7 text-ink/90 [&_h2]:mb-3 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-ink">
           <section>

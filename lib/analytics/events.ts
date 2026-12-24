@@ -9,7 +9,7 @@ import type { DistanceMode, RecordSource, VehicleType } from "@/lib/types";
  */
 
 /** /app への CTA を置いている公開ページ */
-export const CTA_PAGES = ["/", "/calc", "/gas-cost", "/annual-gas-cost", "/fuel-convert", "/expense", "/fuelio", "/fuel-log", "/fuel-log-excel", "/warikan", "/route-gas-cost"] as const;
+export const CTA_PAGES = ["/", "/calc", "/gas-cost", "/annual-gas-cost", "/fuel-convert", "/expense", "/fuelio", "/fuel-log", "/fuel-log-excel", "/warikan", "/route-gas-cost", "/drive-cost"] as const;
 export type CtaPage = (typeof CTA_PAGES)[number];
 
 /**
@@ -20,6 +20,8 @@ export type CtaPage = (typeof CTA_PAGES)[number];
  * guide_top = /fuel-log の冒頭のアプリへのリンク、
  * excel_import = /fuel-log-excel の取り込み手順の「設定の「インポート」を開く」、
  * excel_template = /fuel-log-excel のテンプレート（CSV）のダウンロード、
+ * route_warikan = 区間ページ・/drive-cost の結果から割り勘の計算機へのリンク、
+ * drive_cost = 区間ページと一覧から /drive-cost へのリンク、
  * route_inline = 区間ページ（/route-gas-cost/[slug]）の車種別の表の下のアプリへの一文リンク
  */
 export const CTA_POSITIONS = [
@@ -34,6 +36,7 @@ export const CTA_POSITIONS = [
   "excel_template",
   "route_inline",
   "route_warikan",
+  "drive_cost",
 ] as const;
 export type CtaPosition = (typeof CTA_POSITIONS)[number];
 
@@ -66,6 +69,8 @@ export type AnalyticsEvents = {
   share_card: { method: ShareMethod };
   /** /warikan の結果の共有（native = Web Share API、line = LINE で送る、copy = リンクをコピー）。金額や URL は送らない */
   warikan_share: { method: WarikanShareMethod };
+  /** /drive-cost で経路が出た。toll = 高速代が出た（yes）・有料道路なし（none）・取れなかった（unknown）。地名・座標・金額は送らない */
+  drive_cost_calculate: { toll: "yes" | "none" | "unknown"; picked_on_map: boolean };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
