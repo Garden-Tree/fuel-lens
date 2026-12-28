@@ -107,20 +107,23 @@ const CURRENT = { regular: 170.1, highOctane: 181.0, diesel: 159.7, surveyDate: 
 const NEXT = { regular: 170.1, highOctane: 181.0, diesel: 159.7, surveyDate: "2026-10-26", publishedDate: "2026-10-28" };
 
 describe("findDetailXlsx", () => {
-  it("結果詳細版の xlsx を絶対 URL にし、ファイル名から公表日を読む。週次ファイルや灯油の xlsx は選ばない", () => {
+  const weekly = '<a href="/files/000008124.xlsx">1990年（平成2年）8月27日～ 【週次ファイル】（Excel形式：2.1MB）</a>';
+
+  it("リンクの文字で結果詳細版の xlsx を選び、絶対 URL と公表日の月日を返す", () => {
     const html = `
-      <a href="/statistics/petroleum_and_lpgas/pl007/docx/261028.docx">結果概要版</a>
-      <a href="/statistics/petroleum_and_lpgas/pl007/xlsx/261028s5.xlsx">週次ファイル</a>
-      <a href="/statistics/petroleum_and_lpgas/pl007/xlsx/261028.xlsx">10月28日（水）結果詳細版（EXCEL形式）</a>
-      <a href="/statistics/petroleum_and_lpgas/pl007/xlsx/261030t.xlsx">灯油</a>`;
-    expect(findDetailXlsx(html)).toEqual({
-      url: "https://www.enecho.meti.go.jp/statistics/petroleum_and_lpgas/pl007/xlsx/261028.xlsx",
-      publishedDate: "2026-10-28",
-    });
+      <li><a href="/files/000008122.docx">結果概要版（Word形式：41KB）</a></li>
+      <li>${weekly}</li>
+      <li><a class="x" href="/files/000008123.xlsx">1月6日（水）結果詳細版（Excel形式：26KB）<img src="/files/000003881.png" alt="Excelファイル"></a></li>
+      <li><a href="/files/000008125.xlsx">民生用灯油 概要ファイル（12月分）</a></li>`;
+    expect(findDetailXlsx(html)).toEqual({ url: "https://www.enecho.meti.go.jp/files/000008123.xlsx", publishedMonthDay: "01-06" });
   });
 
-  it("リンクが無ければ失敗する", () => {
-    expect(() => findDetailXlsx('<a href="/statistics/petroleum_and_lpgas/pl007/xlsx/261028s5.xlsx">x</a>')).toThrow();
+  it("リンクの文字に日付が無ければ月日は null", () => {
+    expect(findDetailXlsx('<a href="/files/1.xlsx">結果詳細版</a>').publishedMonthDay).toBeNull();
+  });
+
+  it("結果詳細版のリンクが無ければ失敗する", () => {
+    expect(() => findDetailXlsx(weekly)).toThrow();
   });
 });
 

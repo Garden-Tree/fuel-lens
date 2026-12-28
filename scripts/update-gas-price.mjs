@@ -22,14 +22,20 @@ const NATIONAL_ROUNDED_COLUMN = "O";
 const DATE_COLUMN = "D";
 
 /**
- * 調査結果ページから「結果詳細版（EXCEL形式）」の xlsx の URL と、ファイル名（YYMMDD.xlsx = 公表日）から公表日を取り出す。
- * 週次ファイル（…s5.xlsx）や灯油など他の調査（…t.xlsx など）は対象外。
+ * 調査結果ページから「結果詳細版」の xlsx の URL と、リンクの文字（「12月23日（水）結果詳細版」）の公表日（MM-DD。無ければ null）を取り出す。
+ * ファイル名は通し番号（/files/000008123.xlsx）で中身が分からないので、リンクの文字で選ぶ。
  */
 export function findDetailXlsx(html, baseUrl = RESULTS_URL) {
-  const m = html.match(/href="([^"]*\/pl007\/xlsx\/(\d{2})(\d{2})(\d{2})\.xlsx)"/);
-  if (!m) throw new Error("調査結果ページに結果詳細版の xlsx へのリンクが見つかりません");
-  const [, href, yy, mm, dd] = m;
-  return { url: new URL(href, baseUrl).toString(), publishedDate: `20${yy}-${mm}-${dd}` };
+  for (const [, href, inner] of html.matchAll(/<a\b[^>]*\bhref="([^"]+\.xlsx)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+    const text = inner.replace(/<[^>]+>/g, "").normalize("NFKC");
+    if (!text.includes("結果詳細版")) continue;
+    const date = text.match(/(\d{1,2})月(\d{1,2})日/);
+    return {
+      url: new URL(href, baseUrl).toString(),
+      publishedMonthDay: date ? `${date[1].padStart(2, "0")}-${date[2].padStart(2, "0")}` : null,
+    };
+  }
+  throw new Error("調査結果ページに結果詳細版の xlsx へのリンクが見つかりません");
 }
 
 /** zip（xlsx）を展開し、名前 → 中身（Buffer）の Map を返す。stored と deflate だけに対応 */
@@ -299,7 +305,7 @@ async function fetchWithHeaders(url, referer) {
   return res;
 }
 
-/** 取得 → 解析。公表日は xlsx の B2、無ければファイル名の日付 */
+/** 取得 → 解析。公表日は xlsx の B2 を使い、リンクの文字の月日と合うかを確かめる */
 export async function fetchLatestPrice() {
   const html = await (await fetchWithHeaders(RESULTS_URL)).text();
   const link = findDetailXlsx(html);
@@ -309,11 +315,12 @@ export async function fetchLatestPrice() {
   }
   const rows = readFirstSheetRows(unzip(buf));
   const prices = extractNationalPrices(rows);
-  const sheetPublished = extractPublishedDate(rows);
-  if (sheetPublished && sheetPublished !== link.publishedDate) {
-    throw new Error(`公表日がシート（${sheetPublished}）とファイル名（${link.publishedDate}）で食い違っています`);
+  const publishedDate = extractPublishedDate(rows);
+  if (!publishedDate) throw new Error("シートの公表日（B2）が見つかりません");
+  if (link.publishedMonthDay && !publishedDate.endsWith(link.publishedMonthDay)) {
+    throw new Error(`公表日がシート（${publishedDate}）とリンクの文字（${link.publishedMonthDay}）で食い違っています`);
   }
-  return { ...prices, publishedDate: sheetPublished ?? link.publishedDate, xlsxUrl: link.url };
+  return { ...prices, publishedDate, xlsxUrl: link.url };
 }
 
 /** GitHub Actions の出力（$GITHUB_OUTPUT）に書く */
