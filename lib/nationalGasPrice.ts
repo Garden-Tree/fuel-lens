@@ -5,11 +5,11 @@
  * スクリプトは `キー: 値,` の形の行を書き換えるので、この形とキー名を変えないこと。
  */
 export const NATIONAL_GAS_PRICE = {
-  regular: 173.5,
-  highOctane: 184.4,
-  diesel: 163.2,
-  surveyDate: "2026-12-14",
-  publishedDate: "2026-12-16",
+  regular: 175.0,
+  highOctane: 185.8,
+  diesel: 164.6,
+  surveyDate: "2026-12-21",
+  publishedDate: "2026-12-23",
   sourceName: "資源エネルギー庁「石油製品価格調査」",
   sourceUrl: "https://www.enecho.meti.go.jp/statistics/petroleum_and_lpgas/pl007/results.html",
 } as const;
